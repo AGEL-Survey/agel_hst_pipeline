@@ -1,0 +1,3 @@
+objname,thumb_size_arcsec,skip,vmin_r,vmax_r,vmin_g,vmax_g,vmin_b,vmax_b,vmin_gray1,vmax_gray1,vmin_gray2,vmax_gray2
+AGEL000000+000000A,20,False,-0.1,0.8,-0.1,1.0,-0.01,0.1,-0.05,0.2,-0.05,0.1
+AGEL000001+000001A,30,False,-0.1,2.0,-0.1,2.5,-0.01,0.1,-0.05,0.2,-0.05,0.1

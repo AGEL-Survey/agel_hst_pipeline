@@ -1,0 +1,25 @@
+# The graphical interface
+
+```bash
+cd /path/to/data                                  # where pipeline_settings.yaml lives
+python /path/to/hst_pipeline/hst_gui.py
+python /path/to/hst_pipeline/hst_gui.py --settings /path/to/pipeline_settings.yaml
+```
+
+Needs Tkinter (bundled with python.org and conda Python; `sudo apt install python3-tk` on Debian / Ubuntu). If no settings
+file is found it reuses the one from your last session (remembered in `~/.hst_pipeline_gui.json`) or opens a file dialog.
+
+The GUI is a thin layer over the files and command-line tools, so the GUI and the command line always agree. Nothing in
+it is required to run the pipeline.
+
+| Tab | What it does |
+|---|---|
+| **Batch** | The tracker as a filterable table; **Run next N pending**, **Run selected**, **Re-run selected**, **Remake stamps**, **Seed tracker**. Runs `batch_runner.py` / `hst_products.py` as subprocesses, each in a fresh empty working directory, and streams their status lines into a log pane; **Cancel** terminates the command |
+| **Target** | For one target: the coordinates the pipeline could use (pinned, parent catalogue, each proposal CSV) and which it does use, drawn on the reduced image with the brightest nearby peak; **Pin** buttons (edit only the three `coordinates` lines of `pipeline_config.yaml`); raw exposures marked used / EXCLUDED / header-rejected / accepted; products; compliance; the latest stamp; buttons to remake the stamp, rebuild cutouts and stamp, or reprocess. The **Reduction parameters** box shows and saves back the driz_cr grow and scale, the N=2 L.A.Cosmic switch, pairwise k / robust sigma / protection / `band_defaults`, final pixfrac and cutout size (**Save parameters** or **Save + re-reduce**) |
+| **Stamp tuner** | Colour limits, or the two greyscale panels' `gray1` / `gray2` limits, the `skip` flag and the stamp size, with an instant preview using the stamp's own linear stretch. **Save to config** changes only that target's row of `postage_stamp_config.csv`; **Save + remake stamp** also reruns the stamp step |
+| **Settings** | Read-only view of the settings in force, including the code defaults |
+
+**Safety.** Every file the GUI edits is copied to `{main_dir}/.gui_backups/` first (the newest 30 per file are kept); runs ask
+for confirmation before rewriting a target's outputs; the complete output of each run is saved in `{main_dir}/gui_logs/`.
+The GUI does not move raw data or query MAST. It edits only the parameters it lists; everything else in the per-target
+config is edited in the yaml. Edit `pipeline_settings.yaml` in an editor and restart the GUI.

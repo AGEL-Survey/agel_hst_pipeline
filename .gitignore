@@ -1,0 +1,93 @@
+# ── Large data files ──────────────────────────────────────────────────────────
+*.fits
+*.fit
+*.fz
+*.h5
+*.hdf5
+
+# ── Pipeline outputs ──────────────────────────────────────────────────────────
+# Postage-stamp PNGs are generated products, not source files
+*_image_L3.png
+*_RGB_image_L3.png
+rgb_cube_L3.fits
+rgb_cube_L3_2d.fits
+
+# ── AstroDrizzle / TweakReg ancillary files ───────────────────────────────────
+*.coo
+*.match
+*.list
+*_crclean.fits
+*shift*.txt
+astrodrizzle.log
+tweakreg.log
+# AstroDrizzle's own pre-modification backup of its inputs, written relative
+# to the process's cwd (not MAIN_DIR) whenever preserve=True. Every call site
+# in hst_reduction.py now passes preserve=False (the inputs it touches are
+# already disposable copies in temp/, with the real originals untouched in
+# raw_data/), but keep this as a backstop in case a future drizzlepac call
+# omits it.
+OrIg_files/
+
+# ── preflight_report.py output ─────────────────────────────────────────────
+# Reproducible per-run report; regenerate with `python preflight_report.py`
+# rather than committing a snapshot that goes stale the moment MAIN_DIR's
+# contents change.
+preflight_*.txt
+
+# ── macOS junk ────────────────────────────────────────────────────────────────
+.DS_Store
+._*
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+
+# ── Jupyter ───────────────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+*-checkpoint.ipynb
+
+# ── Virtual environments ──────────────────────────────────────────────────────
+.env
+.venv
+env/
+venv/
+
+# ── Editor / IDE ──────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+
+# ── Claude Code ───────────────────────────────────────────────────────────────
+# Per-user permissions/session state, not project config (there is no
+# settings.json here to share — if one is added later, commit that instead).
+.claude/settings.local.json
+
+# ── Local scratch/backup files ─────────────────────────────────────────────────
+*.bak
+*.bak_*
+local_test_run/
+
+# ── User settings (live in the working data directory, never in the repo) ──
+pipeline_settings.yaml
+!pipeline_settings.example.yaml
+*.pre_*_backup.csv
+
+# --- never publish: your data, session notes, test runs ---
+batch_processing_tracker.csv
+postage_stamp_config.csv
+!batch_processing_tracker.example.csv
+!postage_stamp_config.example.csv
+HANDOFF_*.md
+local_*/
+.claude/
+*.stripped.ipynb
+rerun_tolerance_fix.py
+
+# GUI run logs and edit backups (live in your data directory; ignore if that is inside the repo)
+gui_logs/
+.gui_backups/
+
+# Sphinx build output
+docs/_build/

@@ -1,0 +1,76 @@
+# pipeline_settings.yaml -- YOUR run-level settings for the HST pipeline.
+#
+# Copy this file into your WORKING DATA DIRECTORY (the folder that holds the per-target folders),
+# name it pipeline_settings.yaml, and edit it. It is never part of the pipeline package, so a
+# `git pull` of the pipeline cannot clobber it and it travels with your data.
+#
+# The pipeline finds it from, in order:
+#   1. --settings /path/to/pipeline_settings.yaml   (any pipeline script)
+#   2. the environment variable AGEL_HST_SETTINGS
+#   3. ./pipeline_settings.yaml in the directory you launch from
+#
+# Layers (later wins):  package defaults (config.py)  <  this file  <  {target}/pipeline_config.yaml
+# Every key is optional except `proposals` (and `active_proposal_id` for hst_reduction/hst_products).
+
+settings_version: 1
+
+paths:
+  # main_dir: root of the per-target folders. Default: the folder this file is in.
+  # main_dir: /data/hst/working
+  # data_dir: /data/hst/working            # cutout HDF5/FITS output (default main_dir)
+  # lens_proc_dir: /data/hst/lens_processing   # psf_model_<band>.h5 (default main_dir/lens_processing)
+  # postage_stamp_dir: /data/hst/stamps    # PNG output (default main_dir/postage_stamps)
+  # hst_data_cache: /data/hst/HST_data     # optional pre-downloaded raw data, checked before MAST
+  # parent_catalogue_csv: /data/hst/Parent_Catalogue.csv   # lens coordinates + redshifts for stamps
+  # postage_stamp_config_csv: (default main_dir/postage_stamp_config.csv; created if missing)
+  # batch_tracker_csv:        (default main_dir/batch_processing_tracker.csv; created if missing)
+
+# One entry per (proposal, filter). The camera here is the EXPECTED one; the raw headers decide
+# (camera_detect.py) and any disagreement is warned about.
+proposals:
+  - {proposal_id: '12345', filter: F140W,  camera: WFC3}
+  - {proposal_id: '12345', filter: F200LP, camera: WFC3}
+  - {proposal_id: '23456', filter: F606W,  camera: ACS}
+
+# Proposal that hst_reduction.py / hst_products.py (and their {pid}_targets.csv) work on by default.
+active_proposal_id: '12345'
+
+# Drizzled output pixel scale in arcsec/pixel. Cutouts read the real scale from each mosaic.
+pixel_scales: {IR: 0.08, UV: 0.05}
+
+cutout_size_arcsec: 25.0
+
+# Which filter fills each channel of a 3-colour stamp (first one a target has wins).
+# rgb_channel_filters:
+#   red: [F140W]
+#   green: [F606W, F814W]
+#   blue: [F200LP]
+
+# Exposures to leave out of processing by hand (in addition to the automatic quality screen).
+# excluded_exposures:
+#   - {objname: TARGET_A, rootname: ixxxxxxxq, reason: guide-star failure, streaks across the field}
+
+# Exposures the automatic header screen (EXPFLAG / FGSLOCK) would reject but that you inspected and want to
+# keep (each use is recorded as a warning in the target README; EXPTIME > 0 and the streak test still apply).
+# accepted_exposures:
+#   - {objname: TARGET_A, rootname: ixxxxxxxq, reason: "EXPFLAG=TDF-DOWN AT EXPSTART but FGSLOCK=FINE and the frame is clean"}
+
+# Per-target TweakReg overrides for the IR recipe, merged over the IR drizzle defaults.
+# Example use: a sparse IR field where the default detection threshold finds too few sources, so
+# TweakReg either fails (NaN fit) or "converges" on matched noise. A lower threshold plus a tight
+# match tolerance and a lower minimum number of matched pairs is the usual remedy. Each target's
+# pipeline_config.yaml is seeded from these (processing.ir_tweak_overrides) and can be edited there.
+# tweak_param_overrides:
+#   - proposal_id: '12345'
+#     objname: TARGET_A
+#     params: {tweak_threshold: 3, tolerance: 1.0, tweak_minobj: 8}
+
+# Change any package default for your whole dataset (nested; omit what you do not change).
+# Keys: ir_drizzle, uv_drizzle, lacosmic, source_protection, pairwise_cr, core_protection, default_stamp_clims
+#       (dicts, see config.py for the parameter names); expflag_allowed, fgslock_reject,
+#       ir_filters (lists); shiftfile_qc_raise, offset_num_dup, delete_excluded_raw, data_quality_check,
+#       streak_nsigma, streak_f5_absolute, streak_f5_ratio, streak_min_siblings,
+#       streak_f5_absolute_alone (scalars).
+# overrides:
+#   ir_drizzle: {tweak_threshold: 4}
+#   shiftfile_qc_raise: false

@@ -1,0 +1,29 @@
+name: hst-pipeline
+channels:
+  - conda-forge
+  - defaults
+
+dependencies:
+  - python>=3.9
+  - numpy
+  - pandas
+  - pyyaml          # per-target pipeline_config.yaml (target_config.py)
+  - astropy
+  - astroquery
+  - reproject
+  - h5py
+  - matplotlib
+  - scipy
+  - seaborn
+  - scikit-image
+  - pillow
+  - drizzlepac      # STScI drizzling; conda-forge is the recommended install route
+  - stwcs           # WCS utilities used with drizzlepac (hst_reduction.py)
+  - spherical-geometry  # polygon checks for TweakReg failures (hst_reduction.py)
+  - photutils       # source detection (pipeline_qc.py: astrometric preflight, N=2 CR source protection)
+  - pip:
+    # - git+https://github.com/<org>/AGEL_data_compliance.git   # OPTIONAL AGEL file-name checker (agel_compliance.py);
+    #                    # enable once the repo is published, or: pip install -e /path/to/AGEL_data_compliance
+    - lenstronomy   # gravitational-lens modelling (offset-fitter step)
+    - aplpy         # FITS image display (postage-stamp step)
+    - astroscrappy  # L.A.Cosmic cosmic-ray rejection (pipeline_qc.py, N=2 UV drizzle path)

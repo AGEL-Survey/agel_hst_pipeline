@@ -1,0 +1,29 @@
+# Pip-only fallback — conda (environment.yml) is strongly preferred because
+# drizzlepac has compiled dependencies that conda handles more reliably.
+#
+# To install: pip install -r requirements.txt
+
+numpy
+pandas
+pyyaml            # per-target pipeline_config.yaml (target_config.py)
+astropy
+astroquery
+reproject
+h5py
+matplotlib
+scipy
+seaborn
+scikit-image
+Pillow
+drizzlepac        # may require additional system libs; prefer conda for this one
+stwcs             # WCS utilities used with drizzlepac (hst_reduction.py)
+spherical-geometry  # polygon checks for TweakReg failures (hst_reduction.py)
+photutils         # source detection (pipeline_qc.py: astrometric preflight, N=2 CR source protection)
+lenstronomy
+aplpy
+# agel-data-compliance   # OPTIONAL: AGEL file-name checker used by agel_compliance.py (skipped with a note if absent).
+#                        # Not on PyPI yet -- install from GitHub once published:
+#                        #   pip install git+https://github.com/<org>/AGEL_data_compliance.git
+#                        # or from a local checkout:  pip install -e /path/to/AGEL_data_compliance
+astroscrappy      # L.A.Cosmic cosmic-ray rejection -- hit on any UV filter with exactly 2 exposures
+                  # (e.g. GO-16773's F200LP typically has 2), not just an edge case

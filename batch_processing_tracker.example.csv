@@ -1,0 +1,4 @@
+proposal_id,objname,catalogue_objname,filters,camera,batch_number,status,raw_data_source,started_at,completed_at,notes
+12345,AGEL000000+000000A,MAST_TARGET_NAME_1,"F140W,F200LP",WFC3,1,complete,"F140W:cached,F200LP:downloaded",2026-01-01 00:00:00 UTC,2026-01-01 00:20:00 UTC,
+12345,AGEL000001+000001A,MAST_TARGET_NAME_2,"F140W,F200LP",WFC3,1,failed,,2026-01-01 00:20:00 UTC,2026-01-01 00:21:00 UTC,NoOverlapError: example failure note
+12345,AGEL000002+000002A,MAST_TARGET_NAME_3,"F140W,F200LP",WFC3,,pending,,,,
