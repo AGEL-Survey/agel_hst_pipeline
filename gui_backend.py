@@ -126,6 +126,9 @@ class Runner:
         logdir = main_dir() / 'gui_logs'
         logdir.mkdir(exist_ok=True)
         logfile = logdir / f"{datetime.now():%Y%m%d_%H%M%S}.log"
+        args = list(args)
+        if config.PARENT_CATALOGUE_CSV and '--parent-catalogue' not in args:
+            args[1:1] = ['--parent-catalogue', str(config.PARENT_CATALOGUE_CSV)]   # the scripts require the flag
         cmd = [sys.executable, '-u'] + [str(a) for a in args]
         self.log('$ ' + ' '.join(Path(cmd[2]).name if i == 2 else c for i, c in enumerate(cmd[1:], 1)))
         with tempfile.TemporaryDirectory(prefix='hst_gui_run_') as cwd, open(logfile, 'w') as lf:

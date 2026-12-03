@@ -503,6 +503,38 @@ def _t_no_good_exposures():
     assert gb.bands_left_empty(rows, ['icc1']) == {} and gb.bands_left_empty(rows, ['icc1', 'icc2']) == {'F606W': 2}
 
 
+@check('GUI runner: every command it launches carries --parent-catalogue; the scripts also accept $AGEL_HST_PARENT_CATALOGUE')
+def _t_gui_runner_catalogue():
+    import os, subprocess
+    import config as cfg, gui_backend as gb
+    seen = {}
+
+    class FakeProc:
+        stdout = iter(())
+        def wait(self): return 0
+        def poll(self): return 0
+        returncode = 0
+
+    def fake_popen(cmd, **kw):
+        seen['cmd'], seen['env'] = cmd, kw.get('env', {})
+        return FakeProc()
+    real_popen, real_main_dir, saved = subprocess.Popen, gb.main_dir, cfg.PARENT_CATALOGUE_CSV
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            subprocess.Popen, gb.main_dir, cfg.PARENT_CATALOGUE_CSV = fake_popen, (lambda: Path(d)), Path(d) / 'cat.csv'
+            gb.Runner(lambda *_: None).run([Path(d) / 'batch_runner.py', '--proposal', '1'])
+        finally:
+            subprocess.Popen, gb.main_dir, cfg.PARENT_CATALOGUE_CSV = real_popen, real_main_dir, saved
+    cmd = seen['cmd']
+    assert cmd[2].endswith('batch_runner.py') and cmd[3:5] == ['--parent-catalogue', str(Path(d) / 'cat.csv')], cmd
+    assert seen['env']['AGEL_HST_PARENT_CATALOGUE'] == str(Path(d) / 'cat.csv')
+    here = Path(__file__).resolve().parent
+    env = dict(os.environ, AGEL_HST_PARENT_CATALOGUE='/x/cat.csv', PYTHONPATH=str(here))
+    out = subprocess.run([sys.executable, str(here / 'batch_runner.py'), '--proposal', '1'], env=env,
+                         capture_output=True, text=True)
+    assert 'arguments are required: --parent-catalogue' not in out.stderr, out.stderr
+
+
 @check('compliance: product names are checked through the external agel-data-compliance package; raw/temp dirs skipped')
 def _t_compliance():
     import agel_compliance as ac
