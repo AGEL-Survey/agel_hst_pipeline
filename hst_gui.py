@@ -359,7 +359,15 @@ class App(tk.Tk):
         self.info = tk.Text(left, height=9, wrap='word', font=('Menlo', 10) if os.name != 'nt' else ('Consolas', 10))
         self.info.pack(fill='x', padx=4)
         self.info.configure(state='disabled')
-        cb = ttk.LabelFrame(left, text='Stamp centre')
+        # The left column is a notebook so the exposure table and its Exclude / Include buttons are always
+        # visible (stacked under the settings boxes they fell off the bottom of a normal-height window).
+        lnb = ttk.Notebook(left)
+        lnb.pack(fill='both', expand=True, padx=4, pady=2)
+        ex_tab = ttk.Frame(lnb)
+        set_tab = ttk.Frame(lnb)
+        lnb.add(ex_tab, text='Exposures')
+        lnb.add(set_tab, text='Stamp centre + reduction parameters')
+        cb = ttk.LabelFrame(set_tab, text='Stamp centre')
         cb.pack(fill='x', padx=4, pady=4)
         ttk.Label(cb, foreground=GREY, wraplength=580, justify='left',
                   text='The pipeline uses (1) coordinates pinned in the target\'s pipeline_config.yaml, else (2) the '
@@ -371,7 +379,7 @@ class App(tk.Tk):
         self._btn(row, 'Pin proposal CSV', lambda: self.pin('csv'))
         self._btn(row, 'Pin measured peak', lambda: self.pin('peak'))
 
-        rp = ttk.LabelFrame(left, text='Reduction parameters (this target, pipeline_config.yaml)')
+        rp = ttk.LabelFrame(set_tab, text='Reduction parameters (this target, pipeline_config.yaml)')
         rp.pack(fill='x', padx=4, pady=4)
         self.rvars = {}
         for i, (path, label, kind) in enumerate(gb.REDUCTION_PARAMS):
@@ -393,10 +401,10 @@ class App(tk.Tk):
                        'on the next reduction of the target; stamp limits are edited in the Stamp tuner tab.'
                   ).grid(row=len(gb.REDUCTION_PARAMS) + 1, column=0, columnspan=2, sticky='w', padx=4)
 
-        ttk.Label(left, text='Exposures on disk').pack(anchor='w', padx=4)
-        ef = ttk.Frame(left)
+        ttk.Label(ex_tab, text='Exposures on disk').pack(anchor='w', padx=4)
+        ef = ttk.Frame(ex_tab)
         ef.pack(fill='both', expand=True, padx=4)
-        self.exp_tree = ttk.Treeview(ef, columns=('band', 'pid', 'file', 'state', 'reason'), show='headings', height=8)
+        self.exp_tree = ttk.Treeview(ef, columns=('band', 'pid', 'file', 'state', 'reason'), show='headings', height=12)
         for c, w in (('band', 60), ('pid', 55), ('file', 150), ('state', 70), ('reason', 400)):
             self.exp_tree.heading(c, text=c)
             self.exp_tree.column(c, width=w, anchor='w')
@@ -407,12 +415,12 @@ class App(tk.Tk):
         self.exp_tree.configure(yscrollcommand=sb.set)
         self.exp_tree.pack(side='left', fill='both', expand=True)
         sb.pack(side='right', fill='y')
-        xb = ttk.Frame(left)
+        xb = ttk.Frame(ex_tab)
         xb.pack(fill='x', padx=4, pady=2)
         self._btn(xb, 'Exclude selected from mosaic', self.exclude_selected)
         self._btn(xb, 'Include selected again', self.include_selected)
         self._btn(xb, 'Re-reduce target', self.reprocess_target)
-        ttk.Label(left, foreground=GREY, wraplength=580, justify='left',
+        ttk.Label(ex_tab, foreground=GREY, wraplength=580, justify='left',
                   text='Select one or more exposures (Ctrl/Shift-click), then exclude them: they are written to the '
                        'target\'s pipeline_config.yaml (exposure_screen.excluded_exposures) and left out of every '
                        'combination on the next reduction. By default the excluded raw frames are also deleted from '
