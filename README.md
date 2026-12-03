@@ -23,6 +23,8 @@ Before you begin running code I *highly* suggest
 
 # HST Pipeline — Final Scripts
 
+[![Documentation Status](https://readthedocs.org/projects/hst-pipeline-workingcopy/badge/?version=latest)](https://hst-pipeline-workingcopy.readthedocs.io/en/latest/?badge=latest)
+
 Two Python scripts are used for batch processing of HST imaging. A shared config file and a per-target CSV control all settings without touching the scripts themselves.
 
 ---
