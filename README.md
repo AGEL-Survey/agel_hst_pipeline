@@ -1,4 +1,7 @@
-> ## ⚠ Directory and file-naming structure changed (October 2026)
+Read the docs: https://agel-hst-pipeline.readthedocs.io/en/latest/
+
+
+> ## ⚠ Directory and file-naming structure changed
 >
 > Data written by this version of the pipeline is **not** laid out as `/AGEL_name/HST/proposalID_filter/` any more. All proposals' exposures of one filter are now drizzled **together**, so per target:
 >
@@ -15,11 +18,6 @@
 > * The old `HST/{pid}_{filter}/` layout (with `raw_data/` inside) and its un-tagged names (`..._drz_sci.fits`) are **still read** for targets reduced earlier, but are never written.
 > * The file-name conventions are those of the AGEL Data Guidelines, enforced by the separate [`agel-data-compliance`](#agel-data-compliance-package) package (which also checks that names agree with this directory layout).
 > * Settings (paths, proposals, pixel scales…) live in a `pipeline_settings.yaml` in your data directory — see [Settings file](#settings-file-pipeline_settingsyaml). Full details: [Data directory structure](#3-data-directory-structure).
-
-## Preface Notes from CW: 
-Before you begin running code I *highly* suggest
-(1)FOLLOWING AGEL DMP: keep your code in the pipeline directory and all the observing data in a separate working data directory, organized per target as /AGEL_name/HST/filter/proposalID_filter/ (the pipeline now creates this itself — see the notice above and "Data directory structure"; e.g. F140W and F200LP data for AGEL110725+245943A from the Glazebrook 16773 proposal go in /AGEL110725+245943A/HST/F140W/16773_F140W/ and /AGEL110725+245943A/HST/F200LP/16773_F200LP/, and the combined mosaics sit in /AGEL110725+245943A/HST/F140W/ and /AGEL110725+245943A/HST/F200LP/)
-(2) creating a CSV file (I decided to go with one file per proposal) that contains the target name recorded in MAST, the matching AGEL target ID, the target RA and DEC coordinates, and any additional redshift info that the source may have. Helpful to start with the Parent Catalog in Airtable, and filter/extract the info you need from there. What I ended up doing was download the CSV of observations for a given proposal from the MAST search, cross-matched that to the AGEL parents catalog, and then just created a new CSV file with the relevant columns. Then I just add sources to this CSV as they come in for any on-going programs (e.g. 17307).
 
 # HST Pipeline — Final Scripts
 
