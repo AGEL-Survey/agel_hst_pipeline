@@ -117,6 +117,10 @@ def ensure_postage_stamp_config_row(objname):
     return True
 
 
+class NoGoodData(RuntimeError):
+    """Every exposure of every filter of the target is excluded: nothing reduced is left."""
+
+
 def process_target(row):
     objname = row['objname']
     catalogue_objname = row['catalogue_objname']
@@ -142,6 +146,21 @@ def process_target(row):
     # actually used internally by run_step2.
     target_tuple = (objname, catalogue_objname, None, None, None, None)
     hst_reduction.run_step2([target_tuple], filters, proposal_id, camera, interactive=False)
+
+    # A filter whose exposures are ALL excluded had its reduced products removed in step 2: also drop the
+    # colour stamps / RGB intermediates that still show it, and stop if nothing reduced is left.
+    dropped = hst_reduction.pop_dropped_bands(objname)
+    if dropped:
+        gone = hst_products.remove_stamps_with_filters(objname, dropped)
+        notes.append('no_good_exposures:' + '+'.join(dropped))
+        tlog.add_line(objname, 'Exposure exclusion',
+                      f'no usable exposure left in {", ".join(dropped)}: reduced products removed; '
+                      f'stamps / RGB intermediates removed: {gone or "none"}')
+        if not layout.discover_products(MAIN_DIR / objname):
+            hst_products.remove_stamps_with_filters(objname, filters)
+            msg = f'no good exposures left in any filter ({", ".join(dropped)}); reduced data removed, raw kept'
+            tlog.add_line(objname, 'Exposure exclusion', msg)
+            raise NoGoodData(msg)
 
     # 3. Reproject + 4. Green image (scoped to this target only)
     hst_reduction.run_step3(target_filter=objname)
@@ -286,6 +305,11 @@ def main():
             tracker.loc[idx, 'notes'] = ''
             tlog.finish(objname, 'complete')
             print(f"  {objname}: complete ({notes})")
+        except NoGoodData as exc:
+            tlog.finish(objname, 'bad_data', exc)
+            tracker.loc[idx, 'status'] = 'bad_data'
+            tracker.loc[idx, 'notes'] = f'NoGoodData: {exc}'
+            print(f"  {objname}: BAD_DATA — {exc}")
         except Exception as exc:
             tlog.finish(objname, 'failed', exc)
             tracker.loc[idx, 'status'] = 'failed'

@@ -451,6 +451,58 @@ def _t_parent_catalogue():
         r = run(f'--parent-catalogue={good}'); assert r.returncode == 0, r.stderr
 
 
+@check('all exposures of a filter excluded: its reduced products and the colour stamps/RGB files using it are removed, raw kept; GUI warns')
+def _t_no_good_exposures():
+    import hst_products, gui_backend as gb
+    T = 'AGEL000001+000001A'
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        for band in ('F140W', 'F606W'):
+            raw = d / T / 'HST' / band / f'111_{band}'; raw.mkdir(parents=True)
+            (raw / 'iabcdefgq_flt.fits').write_text('raw')
+            for n in (f'{T}_{band}_WFC3_111_drz_sci_L1.fits', f'{T}_{band}_WFC3_111_cutout_L3.h5'):
+                (d / T / 'HST' / band / n).write_text('x')
+        hst = d / T / 'HST'
+        (hst / f'{T}_F140W_F606W_rgb_cube_L3.fits').write_text('x')
+        (hst / f'{T}_F606W_RGB_image_L3.png').write_text('x')
+        stamps = d / 'stamps'; stamps.mkdir()
+        (stamps / f'{T}_F140W_F606W_20arcs_image_L3_v.01.01.2026.png').write_text('x')
+        (stamps / f'{T}_F606W_20arcs_image_L3_v.01.01.2026.png').write_text('x')
+        gone = layout.remove_filter_products(d / T, 'F140W')
+        assert sorted(gone) == [f'{T}_F140W_WFC3_111_cutout_L3.h5', f'{T}_F140W_WFC3_111_drz_sci_L1.fits'], gone
+        assert (hst / 'F140W' / '111_F140W' / 'iabcdefgq_flt.fits').exists()                 # raw untouched
+        assert (hst / 'F606W' / f'{T}_F606W_WFC3_111_drz_sci_L1.fits').exists()              # other filter untouched
+        rem = hst_products.remove_stamps_with_filters(T, ['F140W'], stamps, hst)
+        assert sorted(rem) == [f'{T}_F140W_F606W_20arcs_image_L3_v.01.01.2026.png', f'{T}_F140W_F606W_rgb_cube_L3.fits'], rem
+        assert (stamps / f'{T}_F606W_20arcs_image_L3_v.01.01.2026.png').exists() and (hst / f'{T}_F606W_RGB_image_L3.png').exists()
+    # combine_filter itself: all exposures excluded -> products removed, band recorded, None returned (no raise)
+    import hst_reduction, target_config as tcfg_, target_log as tlog_
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        fdir = d / T / 'HST' / 'F140W'; (fdir / '111_F140W').mkdir(parents=True)
+        raw = fdir / '111_F140W' / 'iabcdefgq_flt.fits'; raw.write_text('raw')
+        (fdir / f'{T}_F140W_WFC3_111_drz_sci_L1.fits').write_text('x')
+        saved = (hst_reduction.MAIN_DIR, layout.raw_inventory, layout.screen_exposures, tcfg_.screen_settings,
+                 tlog_.warn, tlog_.add_line)
+        try:
+            hst_reduction.MAIN_DIR = d
+            layout.raw_inventory = lambda *a, **k: [('111', raw)]
+            layout.screen_exposures = lambda inv, *a, **k: ([], [('111', raw, 'manually excluded: test')])
+            tcfg_.screen_settings = lambda *a, **k: {}
+            tlog_.warn = lambda *a, **k: None
+            tlog_.add_line = lambda *a, **k: None
+            assert hst_reduction.combine_filter(T, 'F140W', 'WFC3') is None
+            assert hst_reduction.pop_dropped_bands(T) == ['F140W'] and hst_reduction.pop_dropped_bands(T) == []
+            assert raw.exists() and not list(fdir.glob('*.fits'))
+        finally:
+            (hst_reduction.MAIN_DIR, layout.raw_inventory, layout.screen_exposures, tcfg_.screen_settings,
+             tlog_.warn, tlog_.add_line) = saved
+    rows = [('F140W', '111', 'iaaa_flt.fits', 'used', ''), ('F140W', '111', 'ibbb_flt.fits', 'EXCLUDED', 'x'),
+            ('F606W', '222', 'icc1_flc.fits', 'used', ''), ('F606W', '222', 'icc2_flc.fits', 'used', '')]
+    assert gb.bands_left_empty(rows, ['iaaa']) == {'F140W': 1}
+    assert gb.bands_left_empty(rows, ['icc1']) == {} and gb.bands_left_empty(rows, ['icc1', 'icc2']) == {'F606W': 2}
+
+
 @check('compliance: product names are checked through the external agel-data-compliance package; raw/temp dirs skipped')
 def _t_compliance():
     import agel_compliance as ac

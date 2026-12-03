@@ -17,9 +17,13 @@ drizzled; each exclusion and its reason is printed, written to the target README
 | Streak test (`data_quality_check`, `streak_*`) | Compromised frames with normal headers. f5 is the fraction of unmasked pixels more than `streak_nsigma` (5.0) robust sigma above sky. A frame is dropped when f5 exceeds both `streak_f5_absolute` (0.04) and `streak_f5_ratio` (3.0) times the median of the filter's other exposures; with fewer than `streak_min_siblings` (3) siblings, `streak_f5_absolute_alone` (0.10) alone decides |
 | `accepted_exposures` | Frames the header rules would reject but you inspected and keep; each use is a README warning. EXPTIME and the streak test still apply |
 
-If every exposure of a filter is excluded, the target fails. By default (`delete_excluded_raw: true`) excluded frames
+If every exposure of a filter is excluded (by you or the rules), that filter has no valid data: its reduced products
+(everything directly in `HST/{filter}/`) are **removed**, the raw exposures are kept, and the README records it. The batch
+runner also deletes the colour stamps and RGB intermediates that include the filter and carries on with the target's other
+filters. If no filter is left the target gets no stamp and its tracker row becomes `bad_data` (note `NoGoodData`). A filter
+with only some exposures excluded is re-drizzled from the rest. By default (`delete_excluded_raw: true`) excluded frames
 are **deleted** from `{pid}_{filter}/` after a successful combination, so those directories hold exactly what was used;
-set `overrides: {delete_excluded_raw: false}` to keep a complete raw record. A failed combination deletes nothing.
+set `overrides: {delete_excluded_raw: false}` to keep a complete raw record. A combination that fails with an error deletes nothing.
 
 ## Combining proposals and filters
 

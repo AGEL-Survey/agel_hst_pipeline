@@ -1279,6 +1279,15 @@ def _finalize_mosaic(prod):
     return removed
 
 
+# {target: {band}} filters whose every exposure was excluded in this process (their products were removed);
+# read and cleared by pop_dropped_bands().
+DROPPED_BANDS = {}
+
+
+def pop_dropped_bands(object_name):
+    return sorted(DROPPED_BANDS.pop(object_name, set()))
+
+
 def combine_filter(object_name: str, band: str, camera: str, params: dict = None):
     """Drizzle EVERY exposure of one filter, from EVERY proposal staged for this
     target, together into MAIN_DIR/{object}/HST/{band}/.
@@ -1294,7 +1303,8 @@ def combine_filter(object_name: str, band: str, camera: str, params: dict = None
     hold exactly the exposures that were used (raw files of an older flat layout are
     never deleted). They can always be re-downloaded from MAST.
 
-    Returns the layout.Product for the new mosaic.
+    Returns the layout.Product for the new mosaic, or None when no usable exposure is left for this
+    filter (its reduced products are then removed and the band is recorded in DROPPED_BANDS).
     """
     target_dir = MAIN_DIR / object_name
     inv_all = layout.raw_inventory(target_dir, band, camera)
@@ -1318,8 +1328,20 @@ def combine_filter(object_name: str, band: str, camera: str, params: dict = None
             print(f"  [combine] {msg}")
             tlog.warn(object_name, f'{band}: {msg}')
     if not inv:
-        raise RuntimeError(f"All {len(inv_all)} raw {band} exposure(s) of {object_name} were excluded by the "
-                           f"quality screen: {[(f.name, why) for _, f, why in excluded]}")
+        # No good exposure is left (all excluded by the user and/or the quality screen): the filter has no
+        # valid data, so its reduced products are removed (raw exposures stay) and the target goes on
+        # without it. The caller decides what that means for the target (batch_runner: bad_data if no
+        # filter is left).
+        sec = f'{band} — no usable exposures'
+        removed = layout.remove_filter_products(target_dir, band)
+        why_all = [(f.name, why) for _, f, why in excluded]
+        print(f"  [combine] {object_name} {band}: ALL {len(inv_all)} exposure(s) excluded {why_all}; "
+              f"removed {len(removed)} reduced product file(s) of this filter")
+        tlog.warn(object_name, f'{band}: all {len(inv_all)} raw exposure(s) are excluded ({why_all}); the {band} '
+                               f'reduced products were removed (raw exposures kept)')
+        tlog.add_line(object_name, sec, f'removed reduced products: {removed or "none on disk"}')
+        DROPPED_BANDS.setdefault(object_name, set()).add(band)
+        return None
     pids = sorted({pid for pid, _ in inv}, key=int)
     level = layout.data_level(inv)
     prod = layout.combined_product(object_name, band, camera, pids, level, target_dir)

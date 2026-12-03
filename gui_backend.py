@@ -352,6 +352,22 @@ def excluded_roots(objname: str) -> dict:
     return {str(k): str(v) for k, v in ex.items()} if isinstance(ex, dict) else {}
 
 
+def bands_left_empty(rows: list, roots_to_exclude) -> dict:
+    """{band: n_exposures} of the filters that would have NO usable exposure left if the exposures with
+    these root names were excluded. `rows` is exposure_table(): states used/accepted count as usable."""
+    roots = set(roots_to_exclude)
+    usable, hit = {}, set()
+    for band, pid, name, state, why in rows:
+        if not band or state not in ('used', 'accepted'):
+            continue
+        if name.split('_')[0] in roots:
+            hit.add(band)
+        else:
+            usable[band] = usable.get(band, 0) + 1
+    return {b: sum(1 for r in rows if r[0] == b and r[3] in ('used', 'accepted')) for b in sorted(hit)
+            if usable.get(b, 0) == 0}
+
+
 def set_excluded_exposures(objname: str, excluded: dict) -> str:
     """Rewrite the target's `exposure_screen.excluded_exposures` ({rootname: reason}) in pipeline_config.yaml.
     Text edit of that one block (comments elsewhere survive); backed up first; the file must stay valid YAML.

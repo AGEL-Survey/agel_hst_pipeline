@@ -106,7 +106,7 @@ Stamp and cutout centre, in priority order: pinned (`source: user`) > parent cat
 
 ### 3.3 `exposure_screen:` — which raw frames are used
 
-Raw frames failing a rule are not drizzled, and the reason is logged. Whether the excluded files are then deleted from `{pid}_{filter}/` is set by `delete_excluded_raw` (section 3.4; default true).
+Raw frames failing a rule are not drizzled, and the reason is logged. If every frame of a filter is excluded, that filter's reduced products are removed (raw kept) and a target with no filter left is marked `bad_data` by the batch runner. Whether the excluded files are then deleted from `{pid}_{filter}/` is set by `delete_excluded_raw` (section 3.4; default true).
 * Header rules: `expflag_allowed` (default NORMAL, INDETERMINATE) and `fgslock_reject` (COARSE, GYROS, UNKNOWN); EXPTIME must be above 0.
 * Pixel rule (`data_quality_check` true): f5 = fraction of unmasked pixels more than `streak_nsigma` (5.0) robust sigma above sky. A frame is dropped when f5 exceeds both `streak_f5_absolute` (0.04) and `streak_f5_ratio` (3.0) times its siblings' median; with fewer than `streak_min_siblings` (3) siblings, `streak_f5_absolute_alone` (0.10) alone decides.
 * `excluded_exposures` / `accepted_exposures`: `{rootname: reason}` maps, seeded from the settings file, editable per target. An accepted frame still has to pass EXPTIME and the streak test.

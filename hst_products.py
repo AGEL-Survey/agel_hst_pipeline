@@ -750,6 +750,24 @@ def _filters_in_name(name, target):
     return frozenset(out)
 
 
+def remove_stamps_with_filters(target, bands, output_dir=None, input_dir=None):
+    """Delete this target's stamps (output_dir) and RGB intermediates (input_dir) built from any of
+    `bands` -- used when a filter has no good exposures left, so no colour image may still show it.
+    Returns the removed file names."""
+    bands = set(bands)
+    output_dir = Path(output_dir or POSTAGE_STAMP_DIR)
+    input_dir = Path(input_dir or MAIN_DIR / target / 'HST')
+    removed = []
+    for directory, patterns in ((output_dir, (f'{target}_*arcs_image_L3*.png',)),
+                                (input_dir, (f'{target}_*_rgb_cube_L3*.fits', f'{target}_*_RGB_image_L3.png'))):
+        for pat in patterns:
+            for p in sorted(directory.glob(pat)):
+                if _filters_in_name(p.name, target) & bands:
+                    p.unlink()
+                    removed.append(p.name)
+    return removed
+
+
 def _remove_superseded_stamps(output_dir, input_dir, target, filters):
     """Keep ONE colour stamp per target: when a stamp is made from `filters`, delete
     this target's earlier stamps (output_dir) and RGB intermediates (input_dir)

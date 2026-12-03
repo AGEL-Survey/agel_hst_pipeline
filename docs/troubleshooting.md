@@ -16,6 +16,7 @@ in `hst_reduction.py`. Also check that `catalogue_objname` matches the MAST targ
 - **Step ordering is not enforced.** Running a later step before an earlier one fails deep inside `reproject` or `aplpy` with
   a missing-file error.
 - **Excluded raw frames are deleted by default** after a successful combination (`delete_excluded_raw`; see {doc}`reduction`).
+- **A filter with every exposure excluded loses its reduced products** (raw kept), and a target with no filter left becomes `bad_data`; include an exposure again and re-run with `--rerun` (restore the raw file first if `delete_excluded_raw` removed it).
 - **Pinned coordinates must say `source: user`**, otherwise the `target` block is rewritten from the catalogues on every run.
 - **A per-target pairwise value equal to the generic default does not beat a per-filter default** unless
   `pairwise.band_defaults: false`.

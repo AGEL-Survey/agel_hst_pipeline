@@ -381,6 +381,20 @@ def discover_products(target_dir):
     return out
 
 
+def remove_filter_products(target_dir, band):
+    """Delete every reduced product of one filter (the files directly in HST/{band}/: mosaics, weights,
+    context, scaled / green images, cutouts). The raw exposures live in the {pid}_{band}/ sub-folders
+    and are never touched. Returns the removed file names."""
+    fdir = Path(target_dir) / 'HST' / band
+    removed = []
+    if fdir.is_dir():
+        for p in sorted(fdir.iterdir()):
+            if p.is_file() and not p.name.startswith('.'):
+                p.unlink()
+                removed.append(p.name)
+    return removed
+
+
 def remove_stale(out_dir, target, band, camera, keep_prefix):
     """Delete products of an earlier combination of this target/band (different
     PID set) so a filter directory only ever holds the current one. Returns the

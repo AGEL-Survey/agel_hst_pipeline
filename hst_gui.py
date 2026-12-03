@@ -551,6 +551,15 @@ class App(tk.Tk):
                                         initialvalue='excluded in GUI', parent=self)
         if reason is None:
             return
+        empty = gb.bands_left_empty(gb.exposure_table(o), sel)
+        if empty:
+            if not messagebox.askyesno(
+                    'No exposures left in a filter',
+                    'Excluding these leaves NO usable exposure in: ' + ', '.join(empty) + '.\n\n'
+                    'On the next re-reduction the reduced products of that filter are REMOVED (mosaics, cutouts, '
+                    'scaled images, and any colour stamp that includes it; raw exposures are kept). If no filter '
+                    'is left the tracker row becomes bad_data.\n\nExclude anyway?'):
+                return
         try:
             cur = gb.excluded_roots(o)
             cur.update({r: reason.strip() or 'excluded in GUI' for r in sel})
@@ -559,7 +568,8 @@ class App(tk.Tk):
             messagebox.showerror('Could not save', f'{type(exc).__name__}: {exc}')
             return
         self.load_target()
-        if messagebox.askyesno('Re-reduce now?', 'Saved. The mosaic only changes after the target is re-reduced. '
+        if messagebox.askyesno('Re-reduce now?', 'Saved. The mosaic only changes after the target is re-reduced '
+                                                 '(a filter with no exposure left loses its reduced products). '
                                                  'Re-reduce now?'):
             self.reprocess_target()
 
