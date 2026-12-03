@@ -22,7 +22,7 @@ paths:
   # data_dir: /data/hst/working            # cutout HDF5/FITS output (default main_dir)
   # lens_proc_dir: /data/hst/lens_processing   # psf_model_<band>.h5 (default main_dir/lens_processing)
   # postage_stamp_dir: /data/hst/stamps    # PNG output (default main_dir/postage_stamps)
-  # hst_data_cache: /data/hst/HST_data     # optional pre-downloaded raw data, checked before MAST
+  # hst_data_cache: /data/hst/raw          # optional folder of earlier-downloaded raw data, checked before MAST (default main_dir: raw already fetched by a previous run)
   # (the parent catalogue is NOT a setting: pass --parent-catalogue CSV on the command line; the GUI's start-up window asks for it and fills in this paths block for you)
   # postage_stamp_config_csv: (default main_dir/postage_stamp_config.csv; created if missing)
   # batch_tracker_csv:        (default main_dir/batch_processing_tracker.csv; created if missing)

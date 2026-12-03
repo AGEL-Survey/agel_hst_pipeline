@@ -768,6 +768,16 @@ def remove_stamps_with_filters(target, bands, output_dir=None, input_dir=None):
     return removed
 
 
+def _remove_rgb_2d(rgb_cube):
+    """Delete the `{rgb_cube stem}_2d.fits` that aplpy.make_rgb_cube writes next to the cube: it is only the
+    WCS-carrying 2-D image the stamp figure is drawn on, and is not a product. Returns its name if it existed."""
+    p = Path(str(rgb_cube).replace('.fits', '_2d.fits'))
+    if p.exists():
+        p.unlink()
+        return p.name
+    return None
+
+
 def _remove_superseded_stamps(output_dir, input_dir, target, filters):
     """Keep ONE colour stamp per target: when a stamp is made from `filters`, delete
     this target's earlier stamps (output_dir) and RGB intermediates (input_dir)
@@ -908,7 +918,7 @@ def _make_color_postage(red, green, blue, input_dir, output_dir,
     if not clims or any(clims.get(k) is None for k in need):
         raise ValueError(f"{target}: colour limits {need} must all be set in postage_stamp_config.csv")
     clims = {k: float(clims[k]) for k in need}
-    # AGEL-compliant names: aplpy writes {rgb_cube} and {rgb_cube stem}_2d.fits
+    # AGEL-compliant names: aplpy writes {rgb_cube} and {rgb_cube stem}_2d.fits (the latter is deleted after the stamp)
     rgb_cube = f'{input_dir}/{target}_{"_".join(filt_labels)}_rgb_cube_L3.fits'
     rgb_img  = f'{input_dir}/{target}_{"_".join(filt_labels)}_RGB_image_L3.png'
 
@@ -941,6 +951,7 @@ def _make_color_postage(red, green, blue, input_dir, output_dir,
     out_name = f'{output_dir}/{target}_{"_".join(filt_labels)}_{thumb_size_arcsec}arcs_image_L3_{_stamp_version()}.png'
     f.save(out_name, dpi=1200)
     plt.close('all')
+    dropped_2d = _remove_rgb_2d(rgb_cube)          # working file of the figure only, not kept
     superseded = _remove_superseded_stamps(output_dir, input_dir, target, filt_labels)
 
     sec = 'Postage stamp (step 3)'
@@ -954,6 +965,8 @@ def _make_color_postage(red, green, blue, input_dir, output_dir,
                   [Path(red).name, Path(green).name, Path(blue).name])
     tlog.set_item(target, sec, 'Color limits used (aplpy.make_rgb_image; from postage_stamp_config.csv)', clims)
     tlog.set_item(target, sec, 'Output PNG', Path(out_name).name)
+    if dropped_2d:
+        tlog.set_item(target, sec, 'Working file removed after the stamp was drawn', dropped_2d)
     if superseded:
         tlog.set_item(target, sec, 'Superseded stamps/intermediates removed (built from fewer filters)', superseded)
 

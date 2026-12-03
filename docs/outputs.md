@@ -16,7 +16,7 @@ MAIN_DIR/
         │   ├── ..._green_img_scaled_L3.fits       synthetic green image
         │   ├── ..._cutout_L3.h5 / .fits           lenstronomy-ready cutout
         │   └── {pid}_{filter}/                    raw FLT/FLC exposures of ONE proposal (archive names)
-        └── {AGEL}_{filters}_rgb_cube_L3*.fits, {AGEL}_{filters}_RGB_image_L3.png     stamp intermediates
+        └── {AGEL}_{filters}_rgb_cube_L3.fits, {AGEL}_{filters}_RGB_image_L3.png     stamp intermediates (the `_rgb_cube_L3_2d.fits` working file is deleted after the stamp)
 ```
 
 - **Every contributing proposal ID is in the file name** (`16773-18479`), together with the camera.

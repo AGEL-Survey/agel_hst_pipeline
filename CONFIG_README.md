@@ -29,7 +29,7 @@ Found from `--settings PATH` on any script, else `$AGEL_HST_SETTINGS`, else `./p
 | `paths.data_dir` | cutout HDF5/FITS output (default `main_dir`) |
 | `paths.lens_proc_dir` | `psf_model_<band>.h5` files (default `main_dir/lens_processing`) |
 | `paths.postage_stamp_dir` | where stamp PNGs are written (default `main_dir/postage_stamps`) |
-| `paths.hst_data_cache` | optional pre-downloaded raw data, checked before MAST |
+| `paths.hst_data_cache` | folder with earlier-downloaded raw data, checked before MAST. Default `main_dir`: raw frames already fetched by a previous run into the per-target folders |
 | `paths.postage_stamp_config_csv`, `paths.batch_tracker_csv` | override the default locations (created if missing) |
 | `proposals` | REQUIRED. One `{proposal_id, filter, camera}` per filter. The camera is the expected one; the raw headers win. Within a proposal the first filter is the red/primary band |
 | `active_proposal_id` | proposal `hst_reduction.py` / `hst_products.py` use when no `--proposal-id` is given |

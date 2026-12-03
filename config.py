@@ -155,7 +155,7 @@ LENS_PROC_DIR = _path('lens_proc_dir', MAIN_DIR / 'lens_processing', MAIN_DIR)  
 POSTAGE_STAMP_DIR = _path('postage_stamp_dir', MAIN_DIR / 'postage_stamps', MAIN_DIR)
 # Local raw-data cache batch_runner.py checks before falling back to MAST (same layout as
 # MAIN_DIR: {objname}/HST/{filter}/{pid}_{filter}/*.fl[tc].fits)
-HST_DATA_CACHE = _path('hst_data_cache', MAIN_DIR / 'HST_data', MAIN_DIR)
+HST_DATA_CACHE = _path('hst_data_cache', MAIN_DIR, MAIN_DIR)      # default: the data directory itself (raw already fetched by an earlier run)
 
 # ── Output pixel scales (arcsec/pixel) ────────────────────────────────────────
 # THE place to set the drizzled output pixel scale. Nothing else in the code hardcodes one:

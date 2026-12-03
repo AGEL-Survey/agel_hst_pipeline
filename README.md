@@ -10,7 +10,7 @@
 >     {AGEL}_{filter}_{camera}_{PIDs}_{drz|drc}_{sci|wht|ctx}_L{n}.fits     e.g. AGEL020613-011417A_F200LP_WFC3_16773-18479_drc_sci_L2.fits
 >     {AGEL}_{filter}_{camera}_{PIDs}_{cutout}_L3.{h5,fits}, ..._img_scaled_L3, ..._green_img_scaled_L3
 > {AGEL_name}/HST/{filter}/{pid}_{filter}/*_fl[tc].fits                   raw exposures of ONE proposal (archive names kept)
-> {AGEL_name}/HST/{AGEL}_{filters}_rgb_cube_L3*.fits, ..._RGB_image_L3.png   colour-image intermediates
+> {AGEL_name}/HST/{AGEL}_{filters}_rgb_cube_L3.fits, ..._RGB_image_L3.png   colour-image intermediates (the `..._rgb_cube_L3_2d.fits` that aplpy also writes is deleted after the stamp is drawn)
 > {AGEL_name}/pipeline_config.yaml  (inputs)   and   {AGEL_name}/README.md  (outputs)
 > ```
 >
@@ -264,7 +264,7 @@ package defaults (config.py)  <  pipeline_settings.yaml (run-level)  <  {target}
 
 | Key | What it sets |
 |---|---|
-| `paths:` | (every entry except `main_dir` may start with `{data_directory}` or be a relative path; both mean "inside `main_dir`") `main_dir` (default: the folder holding the settings file), `data_dir`, `lens_proc_dir` (PSF models), `postage_stamp_dir`, `hst_data_cache`, `postage_stamp_config_csv`, `batch_tracker_csv` (both default to `main_dir`, created on first use). The parent catalogue is **not** a setting any more: it is chosen on every run with `--parent-catalogue` (see [Parent catalogue](#parent-catalogue)) |
+| `paths:` | (every entry except `main_dir` may start with `{data_directory}` or be a relative path; both mean "inside `main_dir`") `main_dir` (default: the folder holding the settings file), `data_dir`, `lens_proc_dir` (PSF models), `postage_stamp_dir`, `hst_data_cache` (default: `main_dir` itself, i.e. raw frames already fetched by an earlier run), `postage_stamp_config_csv`, `batch_tracker_csv` (both default to `main_dir`, created on first use). The parent catalogue is **not** a setting any more: it is chosen on every run with `--parent-catalogue` (see [Parent catalogue](#parent-catalogue)) |
 | `proposals:` | one `{proposal_id, filter, camera}` per filter — the registry (`config.ALL_PROPOSALS`) |
 | `active_proposal_id` | proposal `hst_reduction.py` / `hst_products.py` work on by default (`{pid}_targets.csv` in `main_dir`) |
 | `pixel_scales` | drizzled output scale, `IR` and `UV`, arcsec/pixel (the one place it is set) |
@@ -344,7 +344,7 @@ MAIN_DIR/
         │   └── {pid}_{filter}/               raw FLT/FLC exposures of ONE proposal, directly
         │       ├── ienh44tnq_flc.fits        inside (no raw_data/ level) -- only the exposures
         │       └── ...                       actually used in the processing
-        └── {AGEL}_{filters}_rgb_cube_L3*.fits, {AGEL}_{filters}_RGB_image_L3.png   stamp intermediates
+        └── {AGEL}_{filters}_rgb_cube_L3.fits, {AGEL}_{filters}_RGB_image_L3.png   stamp intermediates (the `_rgb_cube_L3_2d.fits` working file is deleted after the stamp)
 ```
 
 - **Filters are always combined across proposals.** Step 2 gathers every raw exposure of a filter from every `HST/{filter}/{pid}_{filter}/` (same camera only), drizzles them together, and writes the mosaic to `HST/{filter}/`. Every contributing PID is in each file name (`16773-18479`). Re-running after a new proposal adds exposures rebuilds the mosaic and deletes the products of the earlier, different PID set. Exposures are aligned within each proposal and the proposals are then tied to each other (see *Combining proposals* below).

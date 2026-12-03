@@ -272,6 +272,16 @@ def _t_stamps():
         assert hp._remove_superseded_stamps(out, hst, t, ['F140W', 'F814W', 'F200LP']) == []
 
 
+@check('stamps: the *_rgb_cube_L3_2d.fits working file is deleted after the stamp, the cube itself is kept')
+def _t_rgb_2d():
+    import hst_products as hp
+    with tempfile.TemporaryDirectory() as d:
+        cube = Path(d) / 'AGEL000001+000001A_F140W_F200LP_rgb_cube_L3.fits'
+        cube.write_bytes(b'c'); twod = Path(d) / 'AGEL000001+000001A_F140W_F200LP_rgb_cube_L3_2d.fits'; twod.write_bytes(b'2')
+        assert hp._remove_rgb_2d(cube) == twod.name and cube.exists() and not twod.exists()
+        assert hp._remove_rgb_2d(cube) is None
+
+
 @check('target config: created from defaults, user edit honoured, unedited value follows a changed code default, README split')
 def _t_target_config():
     import yaml
@@ -501,6 +511,16 @@ def _t_no_good_exposures():
             ('F606W', '222', 'icc1_flc.fits', 'used', ''), ('F606W', '222', 'icc2_flc.fits', 'used', '')]
     assert gb.bands_left_empty(rows, ['iaaa']) == {'F140W': 1}
     assert gb.bands_left_empty(rows, ['icc1']) == {} and gb.bands_left_empty(rows, ['icc1', 'icc2']) == {'F606W': 2}
+
+
+@check('raw-data cache defaults to the data directory itself')
+def _t_cache_default():
+    import os, subprocess
+    with tempfile.TemporaryDirectory() as d:
+        sf = Path(d) / 'pipeline_settings.yaml'; sf.write_text('paths:\n  main_dir: /m\n')
+        env = dict(os.environ, AGEL_HST_SETTINGS=str(sf), PYTHONPATH=str(Path(__file__).resolve().parent))
+        out = subprocess.run([sys.executable, '-c', 'import config as c; print(c.MAIN_DIR, c.HST_DATA_CACHE)'], cwd=d, env=env, capture_output=True, text=True)
+        assert out.stdout.split() == ['/m', '/m'], out.stdout + out.stderr
 
 
 @check('GUI runner: every command it launches carries --parent-catalogue; the scripts also accept $AGEL_HST_PARENT_CATALOGUE')

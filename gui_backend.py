@@ -709,7 +709,7 @@ PATH_FIELDS = [
     ('data_dir', 'Cutout output directory', 'dir', False, ''),
     ('postage_stamp_dir', 'Postage-stamp directory', 'dir', False, 'postage_stamps'),
     ('lens_proc_dir', 'PSF models directory (psf_model_<band>.h5)', 'dir', False, 'lens_processing'),
-    ('hst_data_cache', 'Raw-data cache (optional; checked before MAST)', 'dir', False, 'HST_data'),
+    ('hst_data_cache', 'Raw-data cache (optional; checked before MAST)', 'dir', False, ''),
     ('postage_stamp_config_csv', 'Stamp-config CSV', 'csv', False, 'postage_stamp_config.csv'),
     ('batch_tracker_csv', 'Batch tracker CSV', 'csv', False, 'batch_processing_tracker.csv'),
 ]
