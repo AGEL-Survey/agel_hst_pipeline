@@ -334,7 +334,60 @@ def exposure_table(objname: str) -> list:
                 else:
                     state = 'used'
                 rows.append((band, pid, f.name, state, why or acc or ''))
+    # excluded roots whose raw file is gone (delete_excluded_raw removes them after a run) stay listed,
+    # so the exclusion can still be lifted
+    seen = {r[2].split('_')[0] for r in rows}
+    for root, why in excluded_roots(objname).items():
+        if root not in seen:
+            rows.append(('', '', root + ' (not on disk)', 'EXCLUDED', f'manually excluded: {why}'))
     return rows
+
+
+def excluded_roots(objname: str) -> dict:
+    """{rootname: reason} of the target's exposure_screen.excluded_exposures (pipeline_config.yaml)."""
+    data = load_target_cfg(objname) or {}
+    ex = _yaml_get(data, ('exposure_screen', 'excluded_exposures'))
+    return {str(k): str(v) for k, v in ex.items()} if isinstance(ex, dict) else {}
+
+
+def set_excluded_exposures(objname: str, excluded: dict) -> str:
+    """Rewrite the target's `exposure_screen.excluded_exposures` ({rootname: reason}) in pipeline_config.yaml.
+    Text edit of that one block (comments elsewhere survive); backed up first; the file must stay valid YAML.
+    Excluded exposures are dropped from every combination on the next reduction of the target."""
+    import json
+    import yaml
+    p = target_dir(objname) / 'pipeline_config.yaml'
+    if not p.exists():
+        raise FileNotFoundError(f'{p} does not exist yet -- process the target once first')
+    lines = p.read_text().split('\n')
+    start = None
+    in_screen = False
+    for i, ln in enumerate(lines):
+        if ln.startswith('exposure_screen:'):
+            in_screen = True
+        elif in_screen and ln and not ln.startswith(' '):
+            break
+        elif in_screen and ln.startswith('  excluded_exposures:'):
+            start = i
+            break
+    if start is None:
+        raise RuntimeError("could not find `exposure_screen.excluded_exposures` in pipeline_config.yaml; "
+                           "add it by hand")
+    end = start + 1
+    while end < len(lines) and (not lines[end].strip() or lines[end].startswith('    ')):
+        end += 1
+    if excluded:
+        new = ['  excluded_exposures:'] + [f'    {json.dumps(k)}: {json.dumps(v)}' for k, v in sorted(excluded.items())]
+    else:
+        new = ['  excluded_exposures: {}']
+    text = '\n'.join(lines[:start] + new + lines[end:])
+    got = yaml.safe_load(text)['exposure_screen']['excluded_exposures']
+    if {str(k): str(v) for k, v in (got or {}).items()} != {str(k): str(v) for k, v in excluded.items()}:
+        raise RuntimeError('edited YAML did not round-trip; nothing written')
+    backup_file(p)
+    p.write_text(text)
+    return (f'{objname}: {len(excluded)} exposure(s) excluded from the combined mosaic '
+            f'(re-reduce the target to apply)')
 
 
 def product_list(objname: str) -> list:

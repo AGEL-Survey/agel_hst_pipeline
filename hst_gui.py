@@ -40,7 +40,7 @@ except ImportError:                                                    # pragma:
     raise SystemExit('hst_gui.py needs Tkinter (bundled with python.org / conda Python; on Debian/Ubuntu: '
                      'sudo apt install python3-tk).')
 from pathlib import Path
-from tkinter import messagebox, ttk
+from tkinter import messagebox, simpledialog, ttk
 from typing import Callable, List, Optional
 
 import numpy as np
@@ -405,6 +405,17 @@ class App(tk.Tk):
         self.exp_tree.configure(yscrollcommand=sb.set)
         self.exp_tree.pack(side='left', fill='both', expand=True)
         sb.pack(side='right', fill='y')
+        xb = ttk.Frame(left)
+        xb.pack(fill='x', padx=4, pady=2)
+        self._btn(xb, 'Exclude selected from mosaic', self.exclude_selected)
+        self._btn(xb, 'Include selected again', self.include_selected)
+        self._btn(xb, 'Re-reduce target', self.reprocess_target)
+        ttk.Label(left, foreground=GREY, wraplength=580, justify='left',
+                  text='Select one or more exposures (Ctrl/Shift-click), then exclude them: they are written to the '
+                       'target\'s pipeline_config.yaml (exposure_screen.excluded_exposures) and left out of every '
+                       'combination on the next reduction. By default the excluded raw frames are also deleted from '
+                       'the {pid}_{filter} folder after a successful run (delete_excluded_raw); the downloaded '
+                       'copies in HST_raw are not touched.').pack(anchor='w', padx=4)
 
         rn = ttk.Notebook(right)
         rn.pack(fill='both', expand=True)
@@ -518,6 +529,63 @@ class App(tk.Tk):
                 var.set(bool(val))
             else:
                 var.set('' if val is None else str(val))
+
+    def _exposure_roots(self):
+        """[(rootname, state)] of the selected rows in the exposure table."""
+        out = []
+        for iid in self.exp_tree.selection():
+            band, pid, name, state, why = self.exp_tree.item(iid, 'values')
+            out.append((str(name).split('_')[0].split(' ')[0], state))
+        return out
+
+    def exclude_selected(self):
+        o = self.target_var.get().strip()
+        sel = [r for r, s in self._exposure_roots() if s != 'EXCLUDED']
+        if not o or not sel:
+            messagebox.showinfo('Exclude exposures', 'Select one or more exposures that are not already excluded.')
+            return
+        reason = simpledialog.askstring('Exclude exposures', f'Reason for excluding {len(sel)} exposure(s) '
+                                        f'({", ".join(sel[:4])}{"..." if len(sel) > 4 else ""}):',
+                                        initialvalue='excluded in GUI', parent=self)
+        if reason is None:
+            return
+        try:
+            cur = gb.excluded_roots(o)
+            cur.update({r: reason.strip() or 'excluded in GUI' for r in sel})
+            self.write(gb.set_excluded_exposures(o, cur))
+        except Exception as exc:                                                       # noqa: BLE001
+            messagebox.showerror('Could not save', f'{type(exc).__name__}: {exc}')
+            return
+        self.load_target()
+        if messagebox.askyesno('Re-reduce now?', 'Saved. The mosaic only changes after the target is re-reduced. '
+                                                 'Re-reduce now?'):
+            self.reprocess_target()
+
+    def include_selected(self):
+        o = self.target_var.get().strip()
+        sel = [r for r, s in self._exposure_roots() if s == 'EXCLUDED']
+        if not o or not sel:
+            messagebox.showinfo('Include exposures', 'Select one or more EXCLUDED exposures.')
+            return
+        cur = gb.excluded_roots(o)
+        gone = [r for r in sel if r not in cur]
+        if gone:
+            messagebox.showinfo('Include exposures', 'Not excluded through the target\'s pipeline_config.yaml '
+                                f'(set in the global settings file instead): {", ".join(gone)}')
+        sel = [r for r in sel if r in cur]
+        if not sel:
+            return
+        try:
+            for r in sel:
+                cur.pop(r)
+            self.write(gb.set_excluded_exposures(o, cur))
+        except Exception as exc:                                                       # noqa: BLE001
+            messagebox.showerror('Could not save', f'{type(exc).__name__}: {exc}')
+            return
+        self.load_target()
+        messagebox.showinfo('Include exposures', 'Saved. If a raw frame was deleted after an earlier run '
+                                                 '(delete_excluded_raw), re-download or restore it from HST_raw '
+                                                 'before re-reducing.')
 
     def save_reduction(self, rerun=False):
         o = self.target_var.get().strip()
