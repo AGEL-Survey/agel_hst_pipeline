@@ -1,4 +1,4 @@
-Read the docs: https://agel-hst-pipeline.readthedocs.io/en/latest/
+[![Documentation Status](https://readthedocs.org/projects/hst-pipeline-workingcopy/badge/?version=latest)](https://hst-pipeline-workingcopy.readthedocs.io/en/latest/?badge=latest)
 
 
 > ## ⚠ Directory and file-naming structure changed
@@ -20,8 +20,6 @@ Read the docs: https://agel-hst-pipeline.readthedocs.io/en/latest/
 > * Settings (paths, proposals, pixel scales…) live in a `pipeline_settings.yaml` in your data directory — see [Settings file](#settings-file-pipeline_settingsyaml). Full details: [Data directory structure](#3-data-directory-structure).
 
 # HST Pipeline — Final Scripts
-
-[![Documentation Status](https://readthedocs.org/projects/hst-pipeline-workingcopy/badge/?version=latest)](https://hst-pipeline-workingcopy.readthedocs.io/en/latest/?badge=latest)
 
 Two Python scripts are used for batch processing of HST imaging. A shared config file and a per-target CSV control all settings without touching the scripts themselves.
 
