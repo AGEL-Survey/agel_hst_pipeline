@@ -120,6 +120,8 @@ class Runner:
         env = dict(os.environ)
         if config.SETTINGS_PATH:
             env['AGEL_HST_SETTINGS'] = str(config.SETTINGS_PATH)
+        if config.PARENT_CATALOGUE_CSV:
+            env['AGEL_HST_PARENT_CATALOGUE'] = str(config.PARENT_CATALOGUE_CSV)
         env['PYTHONUNBUFFERED'] = '1'
         logdir = main_dir() / 'gui_logs'
         logdir.mkdir(exist_ok=True)
@@ -680,6 +682,7 @@ def settings_summary() -> list:
     """[(section, text)] read-only view of the settings in force."""
     s = []
     s.append(('Settings file', str(config.SETTINGS_PATH or '(none found)')))
+    s.append(('Parent catalogue', str(config.PARENT_CATALOGUE_CSV or '(none chosen)')))
     s.append(('main_dir', str(config.MAIN_DIR)))
     s.append(('postage stamps', str(config.POSTAGE_STAMP_DIR)))
     s.append(('raw-data cache', str(getattr(config, 'HST_DATA_CACHE', ''))))

@@ -69,7 +69,7 @@ and that each name agrees with its directory, and records PASS / WARN / FAIL in 
 
 | File | Kind | Location |
 |---|---|---|
-| `config.py` | package defaults and settings loader | the pipeline package; holds no paths or dataset entries |
+| `config.py` | package defaults and settings loader | the pipeline package; holds no paths or dataset entries; the parent catalogue comes from `--parent-catalogue` |
 | `pipeline_settings.yaml` | your run-level settings | your working data directory (not in the repository) |
 | `postage_stamp_config.csv`, `batch_processing_tracker.csv` | dataset data (the repository ships `*.example.csv`) | your data directory by default, relocatable with `paths:` |
 | `{pid}_targets.csv`, per-target `pipeline_config.yaml` and `README.md` | per-target data | `main_dir` |

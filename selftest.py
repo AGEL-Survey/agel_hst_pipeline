@@ -431,6 +431,26 @@ def _t_settings():
         assert out2.stdout.strip() == '[] {} {} None' or out2.stdout.strip().endswith('[] {} {} None'), out2.stdout + out2.stderr
 
 
+@check('parent catalogue: --parent-catalogue read by config; require_settings stops without it, with a missing file, or with missing columns')
+def _t_parent_catalogue():
+    import os, subprocess, textwrap
+    here = Path(__file__).resolve().parent
+    with tempfile.TemporaryDirectory() as d:
+        sf = Path(d) / 'pipeline_settings.yaml'
+        sf.write_text("proposals:\n  - {proposal_id: '111', filter: F140W, camera: WFC3}\n")
+        good = Path(d) / 'cat.csv'; good.write_text('objname,RAJ2000,DECJ2000\nT,1.0,2.0\n')
+        bad = Path(d) / 'bad.csv'; bad.write_text('objname,RA\nT,1.0\n')
+        env = dict(os.environ, AGEL_HST_SETTINGS=str(sf), PYTHONPATH=str(here)); env.pop('AGEL_HST_PARENT_CATALOGUE', None)
+        def run(*extra):
+            code = "import sys, config as c; c.require_settings(); print('OK', c.PARENT_CATALOGUE_CSV)"
+            return subprocess.run([sys.executable, '-c', code, *extra], cwd=d, env=env, capture_output=True, text=True)
+        r = run(); assert r.returncode != 0 and 'No parent catalogue given' in (r.stderr + r.stdout), r.stderr
+        r = run('--parent-catalogue', str(Path(d) / 'nope.csv')); assert 'not found' in r.stderr, r.stderr
+        r = run('--parent-catalogue', str(bad)); assert 'DECJ2000' in r.stderr, r.stderr
+        r = run('--parent-catalogue', str(good)); assert r.returncode == 0 and str(good) in r.stdout, r.stderr
+        r = run(f'--parent-catalogue={good}'); assert r.returncode == 0, r.stderr
+
+
 @check('compliance: product names are checked through the external agel-data-compliance package; raw/temp dirs skipped')
 def _t_compliance():
     import agel_compliance as ac

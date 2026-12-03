@@ -47,15 +47,15 @@ Whole catalogue, resumable (recommended):
 ```bash
 cd /path/to/an/empty/scratch/dir           # TweakReg drops ancillary files in the current directory
 export AGEL_HST_SETTINGS=/path/to/data/pipeline_settings.yaml
-python /path/to/hst_pipeline/batch_runner.py --proposal 17307 --seed          # once: fill the tracker
-python /path/to/hst_pipeline/batch_runner.py --proposal 17307 --batch-size 10 # repeat for the next 10
+python /path/to/hst_pipeline/batch_runner.py --parent-catalogue Parent_Catalogue.csv --proposal 17307 --seed          # once: fill the tracker
+python /path/to/hst_pipeline/batch_runner.py --parent-catalogue Parent_Catalogue.csv --proposal 17307 --batch-size 10 # repeat for the next 10
 ```
 
 One target, one step at a time (no tracker):
 
 ```bash
-python hst_reduction.py --target AGEL110725+245943A      # download, drizzle, align, green image
-python hst_products.py  --target AGEL110725+245943A      # cutouts, offset fit, postage stamp
+python hst_reduction.py --parent-catalogue Parent_Catalogue.csv --target AGEL110725+245943A      # download, drizzle, align, green image
+python hst_products.py --parent-catalogue Parent_Catalogue.csv  --target AGEL110725+245943A      # cutouts, offset fit, postage stamp
 ```
 
 Run the steps in order and let each finish; the pipeline does not check ordering for you.
@@ -70,7 +70,7 @@ stamp in the postage-stamp directory. The target README lists every warning. See
 
 ```bash
 cd /path/to/data
-python /path/to/hst_pipeline/hst_gui.py [--settings /path/to/pipeline_settings.yaml]
+python /path/to/hst_pipeline/hst_gui.py [--settings /path/to/pipeline_settings.yaml] [--parent-catalogue /path/to/Parent_Catalogue.csv]
 ```
 
 Needs Tkinter. See {doc}`gui`.

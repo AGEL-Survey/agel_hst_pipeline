@@ -38,7 +38,9 @@ _KNOWN_KEYS = {'settings_version', 'paths', 'proposals', 'active_proposal_id', '
                'cutout_size_arcsec', 'rgb_channel_filters', 'excluded_exposures', 'accepted_exposures',
                'tweak_param_overrides', 'overrides'}
 _PATH_KEYS = {'main_dir', 'data_dir', 'lens_proc_dir', 'postage_stamp_dir', 'hst_data_cache',
-              'parent_catalogue_csv', 'postage_stamp_config_csv', 'batch_tracker_csv'}
+              'postage_stamp_config_csv', 'batch_tracker_csv'}
+# `paths.parent_catalogue_csv` is no longer a setting: the parent catalogue is chosen per run
+# (--parent-catalogue on every command line, or the file dialog of the GUI).
 
 
 def _find_settings_file():
@@ -52,6 +54,20 @@ def _find_settings_file():
         return Path(os.environ['AGEL_HST_SETTINGS']).expanduser(), 'AGEL_HST_SETTINGS'
     cwd = Path.cwd() / SETTINGS_FILENAME
     return (cwd, 'current directory') if cwd.exists() else (None, None)
+
+
+def _find_parent_catalogue():
+    """Parent-catalogue path from `--parent-catalogue PATH` (or `=PATH`) on the command line, else the
+    AGEL_HST_PARENT_CATALOGUE environment variable (which the GUI sets for the commands it launches)."""
+    argv = sys.argv[1:]
+    for i, a in enumerate(argv):
+        if a == '--parent-catalogue' and i + 1 < len(argv):
+            return Path(argv[i + 1]).expanduser()
+        if a.startswith('--parent-catalogue='):
+            return Path(a.split('=', 1)[1]).expanduser()
+    if os.environ.get('AGEL_HST_PARENT_CATALOGUE'):
+        return Path(os.environ['AGEL_HST_PARENT_CATALOGUE']).expanduser()
+    return None
 
 
 def _load_settings():
@@ -68,7 +84,9 @@ def _load_settings():
         print(f"  [SETTINGS] WARNING: unrecognised top-level key(s) in {path.name} (ignored): {unknown}")
     bad = sorted(set(data.get('paths') or {}) - _PATH_KEYS)
     if bad:
-        print(f"  [SETTINGS] WARNING: unrecognised key(s) under 'paths' in {path.name} (ignored): {bad}")
+        extra = (" 'parent_catalogue_csv' is no longer a setting: pass --parent-catalogue PATH instead."
+                 if 'parent_catalogue_csv' in bad else '')
+        print(f"  [SETTINGS] WARNING: unrecognised key(s) under 'paths' in {path.name} (ignored): {bad}.{extra}")
     return path.resolve(), data
 
 
@@ -76,13 +94,31 @@ SETTINGS_PATH, SETTINGS = _load_settings()
 
 
 def require_settings():
-    """Stop with instructions if no settings file was found (called by the command-line entry points)."""
+    """Stop with instructions if no settings file or no parent catalogue was given (called by the
+    command-line entry points)."""
     if SETTINGS_PATH is None:
         raise SystemExit(
             f"No {SETTINGS_FILENAME} found.\n"
             f"  Create one in your working data directory (copy pipeline_settings.example.yaml from the\n"
             f"  pipeline repository and edit it), then either run from that directory, pass\n"
             f"  --settings /path/to/{SETTINGS_FILENAME}, or set AGEL_HST_SETTINGS=/path/to/{SETTINGS_FILENAME}.")
+    require_parent_catalogue()
+
+
+def require_parent_catalogue():
+    """Stop unless --parent-catalogue names an existing CSV that has the columns the pipeline reads."""
+    if PARENT_CATALOGUE_CSV is None:
+        raise SystemExit(
+            "No parent catalogue given. Pass --parent-catalogue /path/to/Parent_Catalogue.csv (the CSV with each\n"
+            "  target's `objname`, RAJ2000, DECJ2000 and redshift columns).")
+    if not PARENT_CATALOGUE_CSV.is_file():
+        raise SystemExit(f"Parent catalogue not found: {PARENT_CATALOGUE_CSV}")
+    import csv
+    with open(PARENT_CATALOGUE_CSV, newline='', encoding='utf-8-sig') as fh:
+        header = next(csv.reader(fh), [])
+    missing = [c for c in PARENT_CATALOGUE_REQUIRED_COLUMNS if c not in header]
+    if missing:
+        raise SystemExit(f"Parent catalogue {PARENT_CATALOGUE_CSV} lacks required column(s): {missing}")
 
 
 def _path(key, default):
@@ -300,9 +336,11 @@ DEFAULT_STAMP_CLIMS = {
 STAMP_CLIM_COLUMNS = list(DEFAULT_STAMP_CLIMS)
 
 # ── Parent catalogue ───────────────────────────────────────────────────────────
-# Full parent catalogue; used to look up second-source redshifts (z_src_2).
-# Set to None to skip second-source redshift lookup in postage stamps.
-PARENT_CATALOGUE_CSV = _path('parent_catalogue_csv', None)     # settings: paths.parent_catalogue_csv
+# Lens coordinates (cutout / stamp centre) and the redshifts printed on stamps (incl. the B entry's
+# second-source z). Not a setting and not hardcoded: chosen on every run with --parent-catalogue PATH
+# (the GUI asks for it at launch). None until given; require_settings() stops the command-line tools then.
+PARENT_CATALOGUE_CSV = _find_parent_catalogue()
+PARENT_CATALOGUE_REQUIRED_COLUMNS = ('objname', 'RAJ2000', 'DECJ2000')
 
 # ── Cutout settings (used by hst_products.py step 1) ──────────────────────────
 DEFAULT_CUTOUT_SIZE_ARCSEC = 25.0   # arcsec; per-target overrides go in targets CSV

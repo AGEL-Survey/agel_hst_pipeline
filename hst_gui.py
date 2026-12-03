@@ -2,10 +2,12 @@
 """hst_gui.py -- a small graphical front end for the HST pipeline.
 
     python hst_gui.py                       # uses $AGEL_HST_SETTINGS or ./pipeline_settings.yaml
-    python hst_gui.py --settings /path/to/pipeline_settings.yaml
+    python hst_gui.py --settings /path/to/pipeline_settings.yaml --parent-catalogue /path/to/Parent_Catalogue.csv
 
 If no settings file is found it reuses the one from the last session, or asks for it with a file dialog
-(the choice is remembered in ~/.hst_pipeline_gui.json).
+(the choice is remembered in ~/.hst_pipeline_gui.json). Without --parent-catalogue it then asks you to
+select the parent catalogue CSV (target coordinates and redshifts) on every launch; the file used last time
+is offered as the default.
 
 Tabs
   1 Batch         the batch tracker as a table; run the next N pending / selected / re-run / remake stamps
@@ -942,18 +944,51 @@ def remembered_settings() -> Optional[Path]:
         return None
 
 
-def remember_settings(path) -> None:
+def _remembered() -> dict:
     try:
         import json
-        _REMEMBER_FILE.write_text(json.dumps({'settings': str(Path(path).resolve())}))
+        return json.loads(_REMEMBER_FILE.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def remember_settings(path, catalogue=None) -> None:
+    try:
+        import json
+        d = _remembered()
+        d['settings'] = str(Path(path).resolve())
+        if catalogue:
+            d['parent_catalogue'] = str(Path(catalogue).resolve())
+        _REMEMBER_FILE.write_text(json.dumps(d))
     except OSError:
         pass
 
 
-def _restart_with(settings: Path) -> None:
-    """config reads --settings when it is imported, so start over with the chosen file."""
+def _restart_with(settings: Path, catalogue: Optional[Path] = None) -> None:
+    """config reads --settings / --parent-catalogue when it is imported, so start over with the chosen files."""
     argv = [sys.executable, str(Path(__file__).resolve()), '--settings', str(settings)]
+    if catalogue is not None:
+        argv += ['--parent-catalogue', str(catalogue)]
     os.execv(sys.executable, argv)
+
+
+def ask_parent_catalogue() -> Path:
+    """File dialog for the parent catalogue CSV (target coordinates and redshifts); SystemExit if cancelled."""
+    from tkinter import filedialog
+    root = tk.Tk()
+    root.withdraw()
+    last = _remembered().get('parent_catalogue')
+    kw = {}
+    if last and Path(last).parent.is_dir():
+        kw = {'initialdir': str(Path(last).parent), 'initialfile': Path(last).name}
+    messagebox.showinfo('Parent catalogue', 'Select the parent catalogue CSV with the targets\' coordinates '
+                                            '(objname, RAJ2000, DECJ2000) and redshifts.')
+    chosen = filedialog.askopenfilename(title='Select the parent catalogue CSV',
+                                        filetypes=[('CSV', '*.csv'), ('All files', '*')], **kw)
+    root.destroy()
+    if not chosen:
+        raise SystemExit('No parent catalogue chosen. Pass --parent-catalogue /path/to/Parent_Catalogue.csv.')
+    return Path(chosen)
 
 
 def find_settings_or_ask() -> None:
@@ -981,10 +1016,15 @@ def launch():
     ap = argparse.ArgumentParser(description='Graphical front end for the HST pipeline')
     ap.add_argument('--settings', default=None, help='path to pipeline_settings.yaml (default: the current '
                                                       'directory, $AGEL_HST_SETTINGS, or the one used last time)')
+    ap.add_argument('--parent-catalogue', default=None, metavar='CSV',
+                    help='parent catalogue CSV (target coordinates and redshifts); asked for with a file dialog '
+                         'when omitted')
     ap.parse_args()
     find_settings_or_ask()
+    if config.PARENT_CATALOGUE_CSV is None:
+        _restart_with(config.SETTINGS_PATH, ask_parent_catalogue())
     config.require_settings()
-    remember_settings(config.SETTINGS_PATH)
+    remember_settings(config.SETTINGS_PATH, config.PARENT_CATALOGUE_CSV)
     App().mainloop()
 
 

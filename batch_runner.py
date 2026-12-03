@@ -214,6 +214,9 @@ def main():
     parser.add_argument('--batch-size', type=int, default=10)
     parser.add_argument('--settings', default=None, help='path to pipeline_settings.yaml (see config.py for the '
                                                          'other ways it is found)')
+    parser.add_argument('--parent-catalogue', required=True, metavar='CSV',
+                        help='REQUIRED: parent catalogue CSV with target coordinates (objname, RAJ2000, DECJ2000) '
+                             'and redshifts')
     parser.add_argument('--targets', default=None,
                         help='comma-separated AGEL names: process exactly these tracker rows (of --proposal) instead '
                              'of the next --batch-size pending ones. Rows that are not pending are skipped unless '

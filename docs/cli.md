@@ -18,9 +18,9 @@ Per target: stage raw data (reuse `HST_DATA_CACHE`, else MAST), `hst_reduction.p
 | `--settings` | see above | Path to `pipeline_settings.yaml` |
 
 ```bash
-python batch_runner.py --proposal 17307 --seed
-python batch_runner.py --proposal 17307 --batch-size 10
-python batch_runner.py --proposal 16773 --targets AGEL105100-055628A,AGEL140839+253104A --rerun
+python batch_runner.py --parent-catalogue Parent_Catalogue.csv --proposal 17307 --seed
+python batch_runner.py --parent-catalogue Parent_Catalogue.csv --proposal 17307 --batch-size 10
+python batch_runner.py --parent-catalogue Parent_Catalogue.csv --proposal 16773 --targets AGEL105100-055628A,AGEL140839+253104A --rerun
 ```
 
 A target that raises is marked `failed` with the exception in `notes`, and the batch continues. To retry, use
@@ -39,8 +39,8 @@ exposures.
 | `--settings` | see above | Settings file |
 
 ```bash
-python hst_reduction.py --steps 234 --target AGEL110725+245943A
-python hst_reduction.py --steps 2 --interactive
+python hst_reduction.py --parent-catalogue Parent_Catalogue.csv --steps 234 --target AGEL110725+245943A
+python hst_reduction.py --parent-catalogue Parent_Catalogue.csv --steps 2 --interactive
 ```
 
 Step 1 always asks you to confirm the download directory with a blocking prompt, so it hangs with stdin closed (cron, CI):
@@ -60,13 +60,13 @@ longer (it prints `[Defect 5b]` / `[Defect 5d]` progress lines); that is expecte
 | `--settings` | see above | Settings file |
 
 ```bash
-python hst_products.py --target AGEL110725+245943A --steps 3
-python hst_products.py --target AGEL999999+000000A --ra 12.345 --dec -45.678 --z-src 1.83 --z-def 0.45
+python hst_products.py --parent-catalogue Parent_Catalogue.csv --target AGEL110725+245943A --steps 3
+python hst_products.py --parent-catalogue Parent_Catalogue.csv --target AGEL999999+000000A --ra 12.345 --dec -45.678 --z-src 1.83 --z-def 0.45
 ```
 
 ## `hst_gui.py`
 
-`python hst_gui.py [--settings FILE]`. See {doc}`gui`.
+`python hst_gui.py [--settings FILE] [--parent-catalogue CSV]`. Without `--parent-catalogue` it asks for the file with a file dialog. See {doc}`gui`.
 
 ## Utilities
 

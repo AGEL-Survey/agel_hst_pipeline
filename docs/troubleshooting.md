@@ -19,6 +19,7 @@ in `hst_reduction.py`. Also check that `catalogue_objname` matches the MAST targ
 - **Pinned coordinates must say `source: user`**, otherwise the `target` block is rewritten from the catalogues on every run.
 - **A per-target pairwise value equal to the generic default does not beat a per-filter default** unless
   `pairwise.band_defaults: false`.
+- **The parent catalogue is required**: the command-line scripts stop with "No parent catalogue given" unless `--parent-catalogue CSV` is passed (the CSV needs `objname`, `RAJ2000`, `DECJ2000`). The GUI asks for it at launch.
 - **The settings file is required** for the command-line scripts. Without one, `import config` still works (placeholder paths)
   so tests can run.
 - **Stray directories in `MAIN_DIR`** are treated as targets by the reduction steps.

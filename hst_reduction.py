@@ -1731,6 +1731,9 @@ def main():
     parser = argparse.ArgumentParser(description='HST reduction pipeline')
     parser.add_argument('--settings', default=None,
                         help='path to pipeline_settings.yaml (otherwise $AGEL_HST_SETTINGS or ./pipeline_settings.yaml)')
+    parser.add_argument('--parent-catalogue', required=True, metavar='CSV',
+                        help='REQUIRED: parent catalogue CSV with target coordinates (objname, RAJ2000, DECJ2000) '
+                             'and redshifts')
     parser.add_argument('--steps', default='1234',
                         help='Steps to run, e.g. "234" to skip download (default: 1234)')
     parser.add_argument('--target', default=None,

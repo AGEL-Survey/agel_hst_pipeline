@@ -105,6 +105,15 @@ Copy `pipeline_settings.example.yaml` into your **working data directory** (the 
 
 Add one `{proposal_id, filter, camera}` entry per filter to `proposals:` in `pipeline_settings.yaml`; `batch_runner.py`, reprojection, the green image and the postage-stamp step all derive from it (see [Adding a new proposal or filter](#adding-a-new-proposal-or-filter)). Without it, `batch_runner.py --proposal <id>` rejects the ID with "invalid choice".
 
+### Parent catalogue
+
+The lens coordinates (cutout and stamp centre) and the redshifts printed on stamps come from a **parent catalogue CSV** that you choose on every run; no path is built into the code or the settings file.
+
+* Command line: `--parent-catalogue /path/to/Parent_Catalogue.csv` is **required** by `batch_runner.py`, `hst_reduction.py` and `hst_products.py`. Without it they stop with an explanation. (`$AGEL_HST_PARENT_CATALOGUE` is the same thing for the GUI's subprocesses; use the flag.)
+* GUI: asked for with a file dialog at launch unless `--parent-catalogue` is given.
+* The file must exist and have the columns `objname`, `RAJ2000`, `DECJ2000`; the stamp redshifts use `z_source (from DR2 Redshifts)`, `z_deflector (from DR2 Redshifts)` and the `z_spec_SRC/DE_Spectral_Observations_Tally` columns when present (a `B` row supplies the second source redshift).
+* `paths.parent_catalogue_csv` in `pipeline_settings.yaml` is no longer read; a leftover entry only produces a warning pointing here.
+
 ### 6. Prepare your targets CSV
 
 Copy `targets_template.csv` to `{proposal_id}_targets.csv` (matching your `active_proposal_id` from step 4) and place it inside `MAIN_DIR`. Fill in your target list — see [Required input files](#required-input-files) below for the exact column spec. `catalogue_objname` must match the target name as it appears in the MAST archive exactly, or the download step (`hst_reduction.py` step 1) silently returns zero results for that row.
@@ -115,11 +124,13 @@ Only needed for `hst_products.py` step 2 (offset-fitting) and for sharper cutout
 
 ### 8. First run
 
+**Parent catalogue (required):** every command-line tool (`batch_runner.py`, `hst_reduction.py`, `hst_products.py`) needs `--parent-catalogue CSV`; it is not stored in `pipeline_settings.yaml`. See [Parent catalogue](#parent-catalogue).
+
 **Recommended, for a whole catalogue** — `batch_runner.py` wraps both scripts below per target with resumable progress tracking, which matters once you're past a handful of targets:
 
 ```bash
-python batch_runner.py --proposal 17307 --seed          # once, to populate the tracker
-python batch_runner.py --proposal 17307 --batch-size 10 # re-run to process the next 10
+python batch_runner.py --parent-catalogue Parent_Catalogue.csv --proposal 17307 --seed          # once, to populate the tracker
+python batch_runner.py --parent-catalogue Parent_Catalogue.csv --proposal 17307 --batch-size 10 # re-run to process the next 10
 ```
 
 See [batch_runner.py](#batch_runnerpy) below for the full usage and how to handle a `failed` row.
@@ -127,8 +138,8 @@ See [batch_runner.py](#batch_runnerpy) below for the full usage and how to handl
 **For a single target, or to debug one step at a time** — call the two scripts directly (no tracker, no resumability):
 
 ```bash
-python hst_reduction.py --target AGEL110725+245943A   # download, drizzle, reproject, green image
-python hst_products.py  --target AGEL110725+245943A   # cutouts, offset fit, postage stamp
+python hst_reduction.py --parent-catalogue Parent_Catalogue.csv --target AGEL110725+245943A   # download, drizzle, reproject, green image
+python hst_products.py --parent-catalogue Parent_Catalogue.csv  --target AGEL110725+245943A   # cutouts, offset fit, postage stamp
 ```
 
 Drop `--target ...` from either command to run the full CSV instead of one target. Both scripts also accept `--steps` for partial runs (e.g. `--steps 234` to skip the download step) — see their own sections below for every flag.
@@ -149,8 +160,10 @@ From here, the detailed reference sections below cover each script's full flag s
 cd /path/to/your/data/directory         # where pipeline_settings.yaml lives
 python /path/to/hst_pipeline/hst_gui.py  # the script is in the pipeline folder, not the data folder
 # or from anywhere:
-python /path/to/hst_pipeline/hst_gui.py --settings /path/to/pipeline_settings.yaml
+python /path/to/hst_pipeline/hst_gui.py --settings /path/to/pipeline_settings.yaml --parent-catalogue /path/to/Parent_Catalogue.csv
 ```
+
+On launch the GUI asks you to **select the parent catalogue CSV** (target coordinates and redshifts) with a file dialog, offering the file used last time as the default. Pass `--parent-catalogue` to skip the dialog. The chosen file is passed on to every batch / reduction / stamp command the GUI starts, shown under Settings, and remembered in `~/.hst_pipeline_gui.json` only as the dialog's default.
 
 Like every other script it finds `pipeline_settings.yaml` in the directory you launch it from (or via `--settings` / `$AGEL_HST_SETTINGS`). Unlike them, if none is found it reuses the settings file from your last session (remembered in `~/.hst_pipeline_gui.json`) or opens a file dialog to pick one, so you can launch it from any folder. A shell alias keeps it short, e.g. `alias hstgui='cd /path/to/data && python /path/to/hst_pipeline/hst_gui.py'`.
 
@@ -251,7 +264,7 @@ package defaults (config.py)  <  pipeline_settings.yaml (run-level)  <  {target}
 
 | Key | What it sets |
 |---|---|
-| `paths:` | `main_dir` (default: the folder holding the settings file), `data_dir`, `lens_proc_dir` (PSF models), `postage_stamp_dir`, `hst_data_cache`, `parent_catalogue_csv`, `postage_stamp_config_csv`, `batch_tracker_csv` (both default to `main_dir`, created on first use) |
+| `paths:` | `main_dir` (default: the folder holding the settings file), `data_dir`, `lens_proc_dir` (PSF models), `postage_stamp_dir`, `hst_data_cache`, `postage_stamp_config_csv`, `batch_tracker_csv` (both default to `main_dir`, created on first use). The parent catalogue is **not** a setting any more: it is chosen on every run with `--parent-catalogue` (see [Parent catalogue](#parent-catalogue)) |
 | `proposals:` | one `{proposal_id, filter, camera}` per filter — the registry (`config.ALL_PROPOSALS`) |
 | `active_proposal_id` | proposal `hst_reduction.py` / `hst_products.py` work on by default (`{pid}_targets.csv` in `main_dir`) |
 | `pixel_scales` | drizzled output scale, `IR` and `UV`, arcsec/pixel (the one place it is set) |
@@ -340,7 +353,7 @@ MAIN_DIR/
 - **Other instruments:** the compliance checker also understands the AGEL `instrument/proposalid_filter` pattern for hand-made folders such as `{AGEL}/JWST/5594_F150W2/` (raw archive files, not name-checked) next to products in `{AGEL}/JWST/`; the pipeline itself only writes `HST/`.
 - **Older layouts:** raw exposures in `HST/{pid}_{filter}/raw_data/` and per-proposal products `HST/{pid}_{filter}/{AGEL}_{filter}_{camera}_{drz|drc}_sci.fits` (targets reduced earlier) are still read; raw files of an older layout are still found when reading but are not moved or deleted by the pipeline (restructuring old data directories is a one-off manual job). Reproject, green, cutout and stamp steps still find and use them (writing new outputs with their old names); only step 2 produces the new layout.
 - **Compliance check:** `agel_compliance.py` checks every product file name with the `agel-data-compliance` package at the end of each target, plus that each name agrees with its directory (a product in the wrong `HST/{filter}/`, a proposal ID with no `{pid}_{filter}/` raw directory, a raw directory named for another filter — all advisories), and records the result in the target README.
-- **Coordinates:** cutouts and stamps are centred on the lens position from the parent catalogue (`PARENT_CATALOGUE_CSV`), not the HST CSV's RA/Dec, which can be the field-of-view centre when the target was placed off-centre. The HST CSV is only a fallback (with a warning). To override the position for one target, edit `target.coordinates` in that target's `pipeline_config.yaml` (`ra_deg`, `dec_deg`) **and set `source: user`**: only then are the numbers kept and used (stamp and cutout centre, via `agel_targets.target_coords`). With any other `source` the block is refreshed from the catalogue on every run and your edit is overwritten. Priority: pinned yaml > parent catalogue > proposal CSV. Re-run the stamp step (and the cutout step if the cutout must move) after changing it.
+- **Coordinates:** cutouts and stamps are centred on the lens position from the parent catalogue you pass with `--parent-catalogue` (`config.PARENT_CATALOGUE_CSV`), not the HST CSV's RA/Dec, which can be the field-of-view centre when the target was placed off-centre. The HST CSV is only a fallback (with a warning). To override the position for one target, edit `target.coordinates` in that target's `pipeline_config.yaml` (`ra_deg`, `dec_deg`) **and set `source: user`**: only then are the numbers kept and used (stamp and cutout centre, via `agel_targets.target_coords`). With any other `source` the block is refreshed from the catalogue on every run and your edit is overwritten. Priority: pinned yaml > parent catalogue > proposal CSV. Re-run the stamp step (and the cutout step if the cutout must move) after changing it.
 
 Each step in the pipeline creates the files needed by the next step, so running them in order produces a complete directory tree automatically.
 
@@ -365,16 +378,16 @@ Covers data fetch, drizzle and align, reprojection, creation of median channel f
 
 ```bash
 # Run all four steps
-python hst_reduction.py
+python hst_reduction.py --parent-catalogue Parent_Catalogue.csv
 
 # Run only drizzle + reproject (e.g. data already downloaded)
-python hst_reduction.py --steps 23
+python hst_reduction.py --parent-catalogue Parent_Catalogue.csv --steps 23
 
 # Test on one target before running the full catalogue
-python hst_reduction.py --steps 234 --target AGEL110725+245943A
+python hst_reduction.py --parent-catalogue Parent_Catalogue.csv --steps 234 --target AGEL110725+245943A
 
 # Interactively review/override drizzle parameters and confirm each target
-python hst_reduction.py --steps 2 --interactive
+python hst_reduction.py --parent-catalogue Parent_Catalogue.csv --steps 2 --interactive
 ```
 
 ### CLI flags
@@ -490,30 +503,30 @@ Covers cutout creation, offset alignment, and postage stamp creation.
 ```bash
 # ── Full CSV (default) ─────────────────────────────────────────────────
 # Run all three steps across every target in ACTIVE_TARGETS_CSV
-python hst_products.py
+python hst_products.py --parent-catalogue Parent_Catalogue.csv
 
 # ── Single target already in the CSV ──────────────────────────────────
 # All three steps
-python hst_products.py --target AGEL110725+245943A
+python hst_products.py --parent-catalogue Parent_Catalogue.csv --target AGEL110725+245943A
 
 # Postage stamps only
-python hst_products.py --target AGEL110725+245943A --steps 3
+python hst_products.py --parent-catalogue Parent_Catalogue.csv --target AGEL110725+245943A --steps 3
 
 # ── Single target NOT yet in the CSV ──────────────────────────────────
 # --ra and --dec are required; the script will prompt whether to append
 # the target to the CSV for future full-CSV runs
-python hst_products.py --target AGEL999999+000000A --ra 12.345 --dec -45.678
+python hst_products.py --parent-catalogue Parent_Catalogue.csv --target AGEL999999+000000A --ra 12.345 --dec -45.678
 
 # With optional redshifts
-python hst_products.py --target AGEL999999+000000A \
+python hst_products.py --parent-catalogue Parent_Catalogue.csv --target AGEL999999+000000A \
     --ra 12.345 --dec -45.678 --z-src 1.83 --z-def 0.45
 
 # ── Override proposal ID without editing the settings file ────────────────────
-python hst_products.py --target AGEL110725+245943A --proposal-id 16773
+python hst_products.py --parent-catalogue Parent_Catalogue.csv --target AGEL110725+245943A --proposal-id 16773
 
 # ── Preview cutout sizes before committing to a run ───────────────────
-python hst_products.py --preview
-python hst_products.py --target AGEL110725+245943A --preview
+python hst_products.py --parent-catalogue Parent_Catalogue.csv --preview
+python hst_products.py --parent-catalogue Parent_Catalogue.csv --target AGEL110725+245943A --preview
 ```
 
 ### CLI flags
@@ -546,7 +559,7 @@ To add a new target not in the CSV, the script falls back to `thumb_size = 20` a
 ### Postage stamp layout
 
 - **Upper left** (scalebar colour on a translucent opposing-colour box, `TARGET_BOX_ALPHA`): the AGEL name as `AGEL######+-######` (trailing `A`/`B` removed; a non-AGEL directory name such as `DESJ0206-0114` is rebuilt from the target's RA/Dec), then the redshifts beneath it. On grayscale stamps this appears on the left panel only.
-- **Redshifts** come from `Parent Catalogue-All_targets.csv` (`PARENT_CATALOGUE_CSV`): the DR2 columns are used first, a value that exists only in the Spectral Observations Tally columns is used as a fallback (no marker is shown any more), and a redshift with no value is not printed at all. (`z_spec_SRC`/`z_spec_DE` are no longer used for stamps.)
+- **Redshifts** come from the parent catalogue chosen with `--parent-catalogue`: the DR2 columns are used first, a value that exists only in the Spectral Observations Tally columns is used as a fallback (no marker is shown any more), and a redshift with no value is not printed at all. (`z_spec_SRC`/`z_spec_DE` are no longer used for stamps.)
 - **Upper right:** filter names on opaque white boxes (`FILTER_BOX_ALPHA`).
 - **Cosmetic fill (colour stamps only):** `_cosmetic_fill_copy` paints enclosed zero-weight patches (≤ 1,500 mosaic px; e.g. WFC3/IR blobs on a lone exposure) in the red and blue inputs with the smoothed surrounding light plus sky-matched noise, on temporary copies. Mosaics, weights, cutouts and the saved `_rgb_cube_L3` are never changed. Filled areas are not data: do not measure from the PNG. Grayscale stamps are not filled.
 - **Filename:** `{objname}_{filters}_{thumb}arcs_image_L3_v.MM.DD.YYYY.png`, stamped with the creation date; remaking a stamp the same day overwrites it, a new day makes a new file.
@@ -572,12 +585,12 @@ Proposal metadata (filters, camera) is derived from the `proposals:` list in you
 #    targets, e.g. an ongoing GAP program): add any new targets to the
 #    tracker as 'pending' rows. Safe to re-run — only adds rows that don't
 #    already exist; never touches an existing row's status.
-python batch_runner.py --proposal 17307 --seed
+python batch_runner.py --parent-catalogue Parent_Catalogue.csv --proposal 17307 --seed
 
 # 2. Process the next N pending targets (default 10). Re-run with the same
 #    command to keep working through the queue.
-python batch_runner.py --proposal 17307 --batch-size 10
-python batch_runner.py --proposal 17307 --batch-size 10   # again, for the next 10
+python batch_runner.py --parent-catalogue Parent_Catalogue.csv --proposal 17307 --batch-size 10
+python batch_runner.py --parent-catalogue Parent_Catalogue.csv --proposal 17307 --batch-size 10   # again, for the next 10
 ```
 
 ### CLI flags
@@ -594,7 +607,7 @@ python batch_runner.py --proposal 17307 --batch-size 10   # again, for the next 
 ### Re-running specific targets
 
 ```bash
-python batch_runner.py --proposal 16773 --targets AGEL105100-055628A,AGEL140839+253104A --rerun
+python batch_runner.py --parent-catalogue Parent_Catalogue.csv --proposal 16773 --targets AGEL105100-055628A,AGEL140839+253104A --rerun
 ```
 
 Before re-running a target, delete its previous outputs (its `HST/{filter}/` products, old `HST/{pid}_{filter}/` product files, RGB intermediates, `README.md`, and its stamps in `postage_stamp_dir`) so only the new results remain; never delete the raw exposures. Run it from an empty directory (TweakReg drops ancillary files in the current directory; `clean_mac_junk_recursive` removes only those created during the run).
@@ -603,7 +616,7 @@ Before re-running a target, delete its previous outputs (its `HST/{filter}/` pro
 
 A target that raises anywhere in the pipeline is caught, marked `status=failed` with the exception's type and message in `notes`, and the run continues to the next target rather than aborting the whole batch. To retry it: either re-run `batch_runner.py` after manually setting that row's `status` back to `pending`, or simply run `python batch_runner.py --proposal <id> --targets NAME1,NAME2 --rerun`.
 
-Before retrying, read `notes` — it's the full exception message, and per [Astrometry & CR-rejection fixes](#astrometry--cr-rejection-fixes) and the diagnoses already recorded in `batch_processing_tracker.csv`, most recurring failures have a known cause and fix (sparse-field TweakReg matching → `TWEAK_PARAM_OVERRIDES`; a `NoOverlapError` → check the target's catalogue coordinates against `Parent-Catalogue-All_targets.csv` and the raw exposure headers' `RA_TARG`/`DEC_TARG` before assuming the data itself is bad). If a failure turns out to be genuinely bad data (lost exposure, wrong-pointing visit) rather than something fixable, set `status` to a distinct value like `bad_data` instead of `pending`/`failed` and record why in `notes` — `batch_runner.py` only ever looks for exactly `pending`, so anything else is simply left alone and visible in the tracker as triaged.
+Before retrying, read `notes` — it's the full exception message, and per [Astrometry & CR-rejection fixes](#astrometry--cr-rejection-fixes) and the diagnoses already recorded in `batch_processing_tracker.csv`, most recurring failures have a known cause and fix (sparse-field TweakReg matching → `TWEAK_PARAM_OVERRIDES`; a `NoOverlapError` → check the target's catalogue coordinates against your parent catalogue CSV and the raw exposure headers' `RA_TARG`/`DEC_TARG` before assuming the data itself is bad). If a failure turns out to be genuinely bad data (lost exposure, wrong-pointing visit) rather than something fixable, set `status` to a distinct value like `bad_data` instead of `pending`/`failed` and record why in `notes` — `batch_runner.py` only ever looks for exactly `pending`, so anything else is simply left alone and visible in the tracker as triaged.
 
 ---
 
@@ -615,8 +628,8 @@ Before retrying, read `notes` — it's the full exception message, and per [Astr
 #    Place {proposal_id}_targets.csv in MAIN_DIR
 
 # 2. Seed the tracker, then download and reduce every target
-python batch_runner.py --proposal {proposal_id} --seed
-python batch_runner.py --proposal {proposal_id} --batch-size 20   # repeat until "No pending targets left"
+python batch_runner.py --parent-catalogue Parent_Catalogue.csv --proposal {proposal_id} --seed
+python batch_runner.py --parent-catalogue Parent_Catalogue.csv --proposal {proposal_id} --batch-size 20   # repeat until "No pending targets left"
 
 # 3. Inspect drizzled outputs — check alignment and CR rejection for a sample of targets
 
@@ -629,12 +642,12 @@ Or, to run the two scripts directly instead (no tracker, no resumability — mai
 #    Place {proposal_id}_targets.csv in MAIN_DIR
 
 # 2. Download and reduce
-python hst_reduction.py
+python hst_reduction.py --parent-catalogue Parent_Catalogue.csv
 
 # 3. Inspect drizzled outputs — check alignment and CR rejection for a sample of targets
 
 # 5. Build cutouts, fit offsets, make stamps
-python hst_products.py
+python hst_products.py --parent-catalogue Parent_Catalogue.csv
 ```
 
 

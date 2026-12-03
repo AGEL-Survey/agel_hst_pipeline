@@ -3,11 +3,15 @@
 ```bash
 cd /path/to/data                                  # where pipeline_settings.yaml lives
 python /path/to/hst_pipeline/hst_gui.py
-python /path/to/hst_pipeline/hst_gui.py --settings /path/to/pipeline_settings.yaml
+python /path/to/hst_pipeline/hst_gui.py --settings /path/to/pipeline_settings.yaml --parent-catalogue /path/to/Parent_Catalogue.csv
 ```
 
 Needs Tkinter (bundled with python.org and conda Python; `sudo apt install python3-tk` on Debian / Ubuntu). If no settings
 file is found it reuses the one from your last session (remembered in `~/.hst_pipeline_gui.json`) or opens a file dialog.
+
+On every launch without `--parent-catalogue` the GUI then asks you to **select the parent catalogue CSV** (target
+coordinates and redshifts), offering the file used last time as the default. The choice is passed to every command the
+GUI runs and is listed under Settings.
 
 The GUI is a thin layer over the files and command-line tools, so the GUI and the command line always agree. Nothing in
 it is required to run the pipeline.

@@ -21,7 +21,7 @@ paths:
   # lens_proc_dir: /data/hst/lens_processing   # psf_model_<band>.h5 (default main_dir/lens_processing)
   # postage_stamp_dir: /data/hst/stamps    # PNG output (default main_dir/postage_stamps)
   # hst_data_cache: /data/hst/HST_data     # optional pre-downloaded raw data, checked before MAST
-  # parent_catalogue_csv: /data/hst/Parent_Catalogue.csv   # lens coordinates + redshifts for stamps
+  # (the parent catalogue is NOT a setting: pass --parent-catalogue CSV on the command line; the GUI asks for it)
   # postage_stamp_config_csv: (default main_dir/postage_stamp_config.csv; created if missing)
   # batch_tracker_csv:        (default main_dir/batch_processing_tracker.csv; created if missing)
 

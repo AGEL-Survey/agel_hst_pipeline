@@ -29,7 +29,6 @@ Found from `--settings PATH` on any script, else `$AGEL_HST_SETTINGS`, else `./p
 | `paths.lens_proc_dir` | `psf_model_<band>.h5` files (default `main_dir/lens_processing`) |
 | `paths.postage_stamp_dir` | where stamp PNGs are written (default `main_dir/postage_stamps`) |
 | `paths.hst_data_cache` | optional pre-downloaded raw data, checked before MAST |
-| `paths.parent_catalogue_csv` | parent catalogue: lens coordinates and redshifts for the stamps |
 | `paths.postage_stamp_config_csv`, `paths.batch_tracker_csv` | override the default locations (created if missing) |
 | `proposals` | REQUIRED. One `{proposal_id, filter, camera}` per filter. The camera is the expected one; the raw headers win. Within a proposal the first filter is the red/primary band |
 | `active_proposal_id` | proposal `hst_reduction.py` / `hst_products.py` use when no `--proposal-id` is given |
@@ -132,8 +131,8 @@ The stamp drawing constants (label size, scalebar colour and length) live in `hs
 
 ## 6. Run-time controls
 
-* `batch_runner.py --proposal PID [--batch-size N] [--targets A,B --rerun] [--seed] [--settings FILE]`: runs the next N pending targets of a proposal; `--targets ... --rerun` redoes named ones; `--seed` adds the proposal's catalogue to the tracker (rows ending in B are skipped).
-* `hst_reduction.py --steps 1234 --target T [--interactive]`; `hst_products.py --steps 123 --target T [--ra --dec --z-src --z-def --proposal-id --preview]`. Steps for products: 1 cutouts, 2 offset fit, 3 stamps.
+* `batch_runner.py --proposal PID [--batch-size N] [--targets A,B --rerun] [--seed] [--settings FILE] --parent-catalogue CSV`: runs the next N pending targets of a proposal; `--targets ... --rerun` redoes named ones; `--seed` adds the proposal's catalogue to the tracker (rows ending in B are skipped).
+* `hst_reduction.py --parent-catalogue CSV --steps 1234 --target T [--interactive]`; `hst_products.py --parent-catalogue CSV --steps 123 --target T [--ra --dec --z-src --z-def --proposal-id --preview]`. Steps for products: 1 cutouts, 2 offset fit, 3 stamps.
 * `batch_processing_tracker.csv`: `status` is `pending`, `in_progress`, `complete`, `failed` or `bad_data` (never re-run). Edit it to mark a target.
 
 ## 7. The GUI (`hst_gui.py`)
