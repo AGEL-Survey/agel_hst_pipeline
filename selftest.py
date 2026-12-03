@@ -745,6 +745,7 @@ def _t_gui_params():
         yml = ('# keep me\nprocessing:\n  uv_drizzle:\n    n2_lacosmic: true\n    driz_cr_grow: 3\n'
                '  uv_n2_cosmic_rays:\n    pairwise:\n      threshold_k: 5.0\n      robust_sigma: true\n'
                '      protect_min_nsigma: 5.0\n      band_defaults: true\n'
+               '  uv_core_protection:\n    enabled: true\n    min_area_px: 30\n'
                'products:\n  cutout_size_arcsec: 25.0\n'
                '_code_defaults:\n  processing:\n    uv_drizzle:\n      driz_cr_grow: 3\n')
         (t / 'pipeline_config.yaml').write_text(yml)
@@ -758,13 +759,15 @@ def _t_gui_params():
             P = lambda *k: ('processing',) + k                                              # noqa: E731
             gb.save_reduction_params('AGEL000001+000001A', {
                 P('uv_drizzle', 'driz_cr_grow'): 1, P('uv_n2_cosmic_rays', 'pairwise', 'band_defaults'): False,
-                P('uv_n2_cosmic_rays', 'pairwise', 'protect_min_nsigma'): None, ('products', 'cutout_size_arcsec'): 30.0})
+                P('uv_n2_cosmic_rays', 'pairwise', 'protect_min_nsigma'): None, ('products', 'cutout_size_arcsec'): 30.0,
+                P('uv_core_protection', 'enabled'): False, P('uv_core_protection', 'min_area_px'): 20})
             new = yaml.safe_load((t / 'pipeline_config.yaml').read_text())
             assert new['processing']['uv_drizzle']['driz_cr_grow'] == 1
             assert new['processing']['uv_n2_cosmic_rays']['pairwise']['band_defaults'] is False
             assert new['processing']['uv_n2_cosmic_rays']['pairwise']['protect_min_nsigma'] is None
             assert new['processing']['uv_n2_cosmic_rays']['pairwise']['threshold_k'] == 5.0
             assert new['products']['cutout_size_arcsec'] == 30.0
+            assert new['processing']['uv_core_protection'] == {'enabled': False, 'min_area_px': 20}
             assert new['_code_defaults']['processing']['uv_drizzle']['driz_cr_grow'] == 3     # bookkeeping untouched
             assert (t / 'pipeline_config.yaml').read_text().startswith('# keep me')
             vals = gb.read_reduction_params('AGEL000001+000001A') if False else None
