@@ -1,4 +1,4 @@
-[![Documentation Status](https://readthedocs.org/projects/hst-pipeline-workingcopy/badge/?version=latest)](https://hst-pipeline-workingcopy.readthedocs.io/en/latest/?badge=latest)
+[![Documentation Status](https://readthedocs.org/projects/agel-hst-pipeline/badge/?version=latest)](https://agel-hst-pipeline.readthedocs.io/en/latest/?badge=latest)
 
 
 > ## ⚠ Directory and file-naming structure changed
