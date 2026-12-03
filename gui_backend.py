@@ -11,6 +11,7 @@ from __future__ import annotations
 import csv
 import io
 import os
+import json
 import re
 import shutil
 import subprocess
@@ -699,6 +700,106 @@ def save_reduction_params(objname: str, values: dict) -> str:
     backup_file(p)
     p.write_text(text)
     return f'saved {len(values)} reduction parameter(s) for {objname} (re-run the target to use them)'
+
+
+# ── start-up paths (the `paths:` block of pipeline_settings.yaml) ───────────────
+# (key, label, kind, required, default relative to the data directory). Nothing here is an absolute path:
+# the user chooses every location in the start-up window and it is written to the settings file.
+PATH_FIELDS = [
+    ('main_dir', 'Data directory (per-target folders, {pid}_targets.csv)', 'dir', True, None),
+    ('data_dir', 'Cutout output directory', 'dir', False, ''),
+    ('postage_stamp_dir', 'Postage-stamp directory', 'dir', False, 'postage_stamps'),
+    ('lens_proc_dir', 'PSF models directory (psf_model_<band>.h5)', 'dir', False, 'lens_processing'),
+    ('hst_data_cache', 'Raw-data cache (optional; checked before MAST)', 'dir', False, 'HST_data'),
+    ('postage_stamp_config_csv', 'Stamp-config CSV', 'csv', False, 'postage_stamp_config.csv'),
+    ('batch_tracker_csv', 'Batch tracker CSV', 'csv', False, 'batch_processing_tracker.csv'),
+]
+EXAMPLE_SETTINGS = HERE / 'pipeline_settings.example.yaml'
+
+
+def resolve_path(value: str, main_dir: str) -> Path:
+    """A path as typed in the start-up window / stored in the settings: `{data_directory}` and relative
+    paths are taken relative to the data directory (same rule as config._path)."""
+    p = Path(str(value).replace(config.DATA_DIRECTORY_TOKEN, str(main_dir))).expanduser()
+    return p if p.is_absolute() else Path(main_dir) / p
+
+
+def condense_path(value: str, main_dir: str) -> str:
+    """Absolute path inside the data directory -> `{data_directory}/...` (anything else unchanged)."""
+    v = str(value).strip()
+    if not v or not main_dir:
+        return v
+    try:
+        rel = Path(v).expanduser().relative_to(Path(main_dir).expanduser())
+    except ValueError:
+        return v
+    return config.DATA_DIRECTORY_TOKEN + ('' if str(rel) == '.' else '/' + rel.as_posix())
+
+
+def read_path_settings(settings_file) -> dict:
+    """{key: str} of the `paths:` block of a settings file ({} if it is missing or unreadable)."""
+    import yaml
+    try:
+        data = yaml.safe_load(Path(settings_file).read_text()) or {}
+    except (OSError, yaml.YAMLError):
+        return {}
+    paths = data.get('paths') or {}
+    return {k: str(v) for k, v in paths.items() if v}
+
+
+def _set_paths_text(text: str, values: dict) -> str:
+    """Set/clear keys of the top-level `paths:` block in YAML text, keeping comments and other lines.
+    A non-empty value replaces the key's active line (or is added after its commented example / at the end
+    of the block); an empty value comments the active line out."""
+    import re
+    lines = text.split('\n')
+    i0 = next((i for i, l in enumerate(lines) if re.match(r'paths:\s*(#.*)?$', l)), None)
+    if i0 is None:
+        at = next((i + 1 for i, l in enumerate(lines) if l.startswith('settings_version')), 0)
+        lines[at:at] = ['', 'paths:']
+        i0 = at + 1
+    for key, val in values.items():
+        end = i0 + 1
+        while end < len(lines) and (not lines[end].strip() or lines[end].startswith((' ', '\t'))):
+            end += 1
+        last = max([i0] + [i for i in range(i0 + 1, end) if lines[i].strip()])
+        act = next((i for i in range(i0 + 1, end) if re.match(rf'\s+{key}:(\s|$)', lines[i])), None)
+        if val:
+            new = f'  {key}: {json.dumps(str(val))}'
+            if act is not None:
+                lines[act] = new
+            else:
+                com = next((i for i in range(i0 + 1, end) if re.match(rf'\s+#\s*{key}:\s*\S', lines[i])), None)
+                lines.insert((com if com is not None else last) + 1, new)
+        elif act is not None:
+            lines[act] = '  # ' + lines[act].lstrip()
+    return '\n'.join(lines)
+
+
+def write_path_settings(settings_file, values: dict) -> str:
+    """Write the chosen paths into `settings_file` (created from the shipped example if it does not exist).
+    An existing file is copied to `<name>.bak_<timestamp>` next to it first, and only when something changes.
+    Returns a one-line description of what happened."""
+    import yaml
+    p = Path(settings_file)
+    created = not p.exists()
+    old = EXAMPLE_SETTINGS.read_text() if created else p.read_text()
+    cur = (yaml.safe_load(old) or {}).get('paths') or {}
+    changed = {k: v for k, v in values.items() if str(cur.get(k) or '') != str(v or '')}   # untouched keys keep their text
+    new = _set_paths_text(old, changed)
+    got = (yaml.safe_load(new) or {}).get('paths') or {}
+    for k, v in values.items():
+        if (str(got.get(k) or '') != str(v or '')):
+            raise RuntimeError(f"could not write paths.{k} into {p}")
+    if not created and new == old:
+        return f'{p.name}: paths unchanged'
+    if created:
+        p.parent.mkdir(parents=True, exist_ok=True)
+    else:
+        shutil.copy2(p, p.with_name(f"{p.name}.bak_{datetime.now():%Y%m%d_%H%M%S}"))
+    p.write_text(new)
+    return (f'created {p} from the example (add your `proposals:` entries before running)' if created
+            else f'saved the paths into {p} (previous copy kept as {p.name}.bak_*)')
 
 
 # ── settings summary ──────────────────────────────────────────────────────────

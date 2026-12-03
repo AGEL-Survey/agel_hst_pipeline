@@ -775,6 +775,53 @@ def _t_gui_params():
             config.MAIN_DIR, config.POSTAGE_STAMP_CONFIG_CSV = saved
 
 
+@check('GUI start-up paths: written into the settings file\'s paths block (comments kept, backup made, untouched keys left alone), new file from the example')
+def _t_startup_paths():
+    import yaml
+    import gui_backend as gb
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        f = d / 'pipeline_settings.yaml'
+        f.write_text('# keep\nsettings_version: 1\n\npaths:\n  main_dir: /a\n  # hst_data_cache: /x/cache\n  postage_stamp_dir: /old\n\nproposals: []\n')
+        assert gb.write_path_settings(f, {'main_dir': '/a', 'postage_stamp_dir': '/old'}).endswith('paths unchanged')
+        assert not list(d.glob('*.bak_*'))
+        gb.write_path_settings(f, {'main_dir': '/a', 'postage_stamp_dir': '/new dir (1)', 'hst_data_cache': '/b/cache',
+                                   'batch_tracker_csv': '/b/t.csv', 'lens_proc_dir': ''})
+        txt = f.read_text()
+        got = yaml.safe_load(txt)
+        assert got['paths'] == {'main_dir': '/a', 'postage_stamp_dir': '/new dir (1)', 'hst_data_cache': '/b/cache',
+                                'batch_tracker_csv': '/b/t.csv'}, got
+        assert txt.startswith('# keep\n') and '# hst_data_cache: /x/cache' in txt and got['proposals'] == []
+        assert len(list(d.glob('pipeline_settings.yaml.bak_*'))) == 1
+        gb.write_path_settings(f, {'postage_stamp_dir': ''})                       # clearing comments the line out
+        assert 'postage_stamp_dir' not in yaml.safe_load(f.read_text())['paths']
+        g = d / 'sub' / 'pipeline_settings.yaml'                                   # new file from the shipped example
+        assert gb.write_path_settings(g, {'main_dir': '/data', 'postage_stamp_dir': '/data/s'}).startswith('created')
+        assert yaml.safe_load(g.read_text())['paths'] == {'main_dir': '/data', 'postage_stamp_dir': '/data/s'}
+        h = d / 'nopaths.yaml'; h.write_text('settings_version: 1\nproposals: []\n')
+        gb.write_path_settings(h, {'main_dir': '/z'})
+        assert yaml.safe_load(h.read_text())['paths'] == {'main_dir': '/z'}
+        assert gb.read_path_settings(h) == {'main_dir': '/z'}
+    assert gb.condense_path('/data/w/stamps', '/data/w') == '{data_directory}/stamps'
+    assert gb.condense_path('/data/w', '/data/w') == '{data_directory}' and gb.condense_path('/other/x', '/data/w') == '/other/x'
+    assert gb.resolve_path('{data_directory}/s', '/data/w') == Path('/data/w/s') and gb.resolve_path('s', '/data/w') == Path('/data/w/s')
+    assert gb.resolve_path('/abs/s', '/data/w') == Path('/abs/s')
+    import subprocess, os                                   # config resolves the token / relative entries against main_dir
+    with tempfile.TemporaryDirectory() as d:
+        sf = Path(d) / 'pipeline_settings.yaml'
+        sf.write_text("paths:\n  main_dir: /m\n  postage_stamp_dir: '{data_directory}/st'\n  hst_data_cache: cache\n  lens_proc_dir: /abs/psf\n")
+        env = dict(os.environ, AGEL_HST_SETTINGS=str(sf), PYTHONPATH=str(Path(__file__).resolve().parent))
+        out = subprocess.run([sys.executable, '-c', 'import config as c; print(c.POSTAGE_STAMP_DIR, c.HST_DATA_CACHE, c.LENS_PROC_DIR, c.BATCH_TRACKER_CSV)'],
+                             cwd=d, env=env, capture_output=True, text=True)
+        assert out.stdout.split() == ['/m/st', '/m/cache', '/abs/psf', '/m/batch_processing_tracker.csv'], out.stdout + out.stderr
+    import config as cfg
+    with tempfile.TemporaryDirectory() as d:
+        good = Path(d) / 'c.csv'; good.write_text('objname,RAJ2000,DECJ2000\n')
+        bad = Path(d) / 'b.csv'; bad.write_text('objname\n')
+        assert cfg.check_parent_catalogue(good) is None
+        assert 'lacks' in cfg.check_parent_catalogue(bad) and 'not found' in cfg.check_parent_catalogue(Path(d) / 'no.csv')
+
+
 @check('GUI start-up: the last settings file is remembered, and forgotten if it no longer exists')
 def _t_gui_remember():
     import hst_gui

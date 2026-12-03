@@ -70,7 +70,7 @@ stamp in the postage-stamp directory. The target README lists every warning. See
 
 ```bash
 cd /path/to/data
-python /path/to/hst_pipeline/hst_gui.py [--settings /path/to/pipeline_settings.yaml] [--parent-catalogue /path/to/Parent_Catalogue.csv]
+python /path/to/hst_pipeline/hst_gui.py [--settings /path/to/pipeline_settings.yaml --parent-catalogue /path/to/Parent_Catalogue.csv]   # a start-up window asks for paths unless both are given
 ```
 
 Needs Tkinter. See {doc}`gui`.

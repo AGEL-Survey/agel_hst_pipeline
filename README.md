@@ -110,7 +110,7 @@ Add one `{proposal_id, filter, camera}` entry per filter to `proposals:` in `pip
 The lens coordinates (cutout and stamp centre) and the redshifts printed on stamps come from a **parent catalogue CSV** that you choose on every run; no path is built into the code or the settings file.
 
 * Command line: `--parent-catalogue /path/to/Parent_Catalogue.csv` is **required** by `batch_runner.py`, `hst_reduction.py` and `hst_products.py`. Without it they stop with an explanation. (`$AGEL_HST_PARENT_CATALOGUE` is the same thing for the GUI's subprocesses; use the flag.)
-* GUI: asked for with a file dialog at launch unless `--parent-catalogue` is given.
+* GUI: chosen in the start-up window (see [the graphical interface](#10-optional-the-graphical-interface)) unless both `--settings` and `--parent-catalogue` are given.
 * The file must exist and have the columns `objname`, `RAJ2000`, `DECJ2000`; the stamp redshifts use `z_source (from DR2 Redshifts)`, `z_deflector (from DR2 Redshifts)` and the `z_spec_SRC/DE_Spectral_Observations_Tally` columns when present (a `B` row supplies the second source redshift).
 * `paths.parent_catalogue_csv` in `pipeline_settings.yaml` is no longer read; a leftover entry only produces a warning pointing here.
 
@@ -163,9 +163,9 @@ python /path/to/hst_pipeline/hst_gui.py  # the script is in the pipeline folder,
 python /path/to/hst_pipeline/hst_gui.py --settings /path/to/pipeline_settings.yaml --parent-catalogue /path/to/Parent_Catalogue.csv
 ```
 
-On launch the GUI asks you to **select the parent catalogue CSV** (target coordinates and redshifts) with a file dialog, offering the file used last time as the default. Pass `--parent-catalogue` to skip the dialog. The chosen file is passed on to every batch / reduction / stamp command the GUI starts, shown under Settings, and remembered in `~/.hst_pipeline_gui.json` only as the dialog's default.
+On launch the GUI opens a **start-up window** where you choose every location the pipeline needs: the settings file (Browse, or New to create one from the shipped example), the parent catalogue CSV, the data directory (per-target folders and `{pid}_targets.csv`), and optionally the cutout, postage-stamp, PSF-model and raw-data-cache folders plus the stamp-config and tracker CSVs (a blank optional field uses the default shown, e.g. `{data_directory}/postage_stamps`; paths inside the data directory are shown and saved as `{data_directory}/...`, so the settings file stays valid if the data move). Nothing is assumed about where your data live. On **Start** the choices are written into the `paths:` block of the settings file (comments kept; the previous file is copied to `pipeline_settings.yaml.bak_<time>`; keys you did not change are left untouched) and the GUI restarts with `--settings` and `--parent-catalogue`, so the command line and every command the GUI runs see the same paths. The window is pre-filled from the settings file and from your last session (`~/.hst_pipeline_gui.json`). Passing **both** `--settings` and `--parent-catalogue` skips the window.
 
-Like every other script it finds `pipeline_settings.yaml` in the directory you launch it from (or via `--settings` / `$AGEL_HST_SETTINGS`). Unlike them, if none is found it reuses the settings file from your last session (remembered in `~/.hst_pipeline_gui.json`) or opens a file dialog to pick one, so you can launch it from any folder. A shell alias keeps it short, e.g. `alias hstgui='cd /path/to/data && python /path/to/hst_pipeline/hst_gui.py'`.
+A shell alias keeps it short, e.g. `alias hstgui='cd /path/to/data && python /path/to/hst_pipeline/hst_gui.py'`.
 
 Needs Tkinter (bundled with python.org and conda Python; `sudo apt install python3-tk` on Debian/Ubuntu). It is a thin
 layer over the files and command-line tools above, so the GUI and the command line always agree and nothing here is
@@ -264,7 +264,7 @@ package defaults (config.py)  <  pipeline_settings.yaml (run-level)  <  {target}
 
 | Key | What it sets |
 |---|---|
-| `paths:` | `main_dir` (default: the folder holding the settings file), `data_dir`, `lens_proc_dir` (PSF models), `postage_stamp_dir`, `hst_data_cache`, `postage_stamp_config_csv`, `batch_tracker_csv` (both default to `main_dir`, created on first use). The parent catalogue is **not** a setting any more: it is chosen on every run with `--parent-catalogue` (see [Parent catalogue](#parent-catalogue)) |
+| `paths:` | (every entry except `main_dir` may start with `{data_directory}` or be a relative path; both mean "inside `main_dir`") `main_dir` (default: the folder holding the settings file), `data_dir`, `lens_proc_dir` (PSF models), `postage_stamp_dir`, `hst_data_cache`, `postage_stamp_config_csv`, `batch_tracker_csv` (both default to `main_dir`, created on first use). The parent catalogue is **not** a setting any more: it is chosen on every run with `--parent-catalogue` (see [Parent catalogue](#parent-catalogue)) |
 | `proposals:` | one `{proposal_id, filter, camera}` per filter — the registry (`config.ALL_PROPOSALS`) |
 | `active_proposal_id` | proposal `hst_reduction.py` / `hst_products.py` work on by default (`{pid}_targets.csv` in `main_dir`) |
 | `pixel_scales` | drizzled output scale, `IR` and `UV`, arcsec/pixel (the one place it is set) |

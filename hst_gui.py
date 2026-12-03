@@ -4,10 +4,10 @@
     python hst_gui.py                       # uses $AGEL_HST_SETTINGS or ./pipeline_settings.yaml
     python hst_gui.py --settings /path/to/pipeline_settings.yaml --parent-catalogue /path/to/Parent_Catalogue.csv
 
-If no settings file is found it reuses the one from the last session, or asks for it with a file dialog
-(the choice is remembered in ~/.hst_pipeline_gui.json). Without --parent-catalogue it then asks you to
-select the parent catalogue CSV (target coordinates and redshifts) on every launch; the file used last time
-is offered as the default.
+A start-up window asks for every path (settings file, parent catalogue, data directory and the optional
+folders / CSVs), writes them into the settings file's `paths:` block and restarts with --settings and
+--parent-catalogue. Passing both flags skips the window. Last session's choices are remembered in
+~/.hst_pipeline_gui.json and pre-fill it.
 
 Tabs
   1 Batch         the batch tracker as a table; run the next N pending / selected / re-run / remake stamps
@@ -990,57 +990,174 @@ def _restart_with(settings: Path, catalogue: Optional[Path] = None) -> None:
     os.execv(sys.executable, argv)
 
 
-def ask_parent_catalogue() -> Path:
-    """File dialog for the parent catalogue CSV (target coordinates and redshifts); SystemExit if cancelled."""
-    from tkinter import filedialog
-    root = tk.Tk()
-    root.withdraw()
-    last = _remembered().get('parent_catalogue')
-    kw = {}
-    if last and Path(last).parent.is_dir():
-        kw = {'initialdir': str(Path(last).parent), 'initialfile': Path(last).name}
-    messagebox.showinfo('Parent catalogue', 'Select the parent catalogue CSV with the targets\' coordinates '
-                                            '(objname, RAJ2000, DECJ2000) and redshifts.')
-    chosen = filedialog.askopenfilename(title='Select the parent catalogue CSV',
-                                        filetypes=[('CSV', '*.csv'), ('All files', '*')], **kw)
-    root.destroy()
-    if not chosen:
-        raise SystemExit('No parent catalogue chosen. Pass --parent-catalogue /path/to/Parent_Catalogue.csv.')
-    return Path(chosen)
+class StartupDialog:
+    """The window shown at start-up: every location the pipeline needs is chosen here, so no path is assumed.
+    On Start the choices are written into the settings file's `paths:` block (a backup is kept) and the GUI
+    restarts with --settings and --parent-catalogue so every module, and every command the GUI launches,
+    sees the same paths."""
 
-
-def find_settings_or_ask() -> None:
-    """If no settings file was found at import: reuse the remembered one, else ask for it (file dialog),
-    then restart so every module loads it. Returns normally only when settings are in place."""
-    if config.SETTINGS_PATH is not None:
-        return
-    p = remembered_settings()
-    if p is None:
+    def __init__(self, settings=None, catalogue=None):
         from tkinter import filedialog
-        root = tk.Tk()
-        root.withdraw()
-        messagebox.showinfo('Settings file', 'No pipeline_settings.yaml was found in this folder.\n\n'
-                                             'Choose the one in your data directory.')
-        chosen = filedialog.askopenfilename(title='Select pipeline_settings.yaml')
-        root.destroy()
-        if not chosen:
-            raise SystemExit('No settings file chosen. Run from your data directory, pass --settings, or set '
-                             'AGEL_HST_SETTINGS.')
-        p = Path(chosen)
-    _restart_with(p)
+        self._fd = filedialog
+        self.root = tk.Tk()
+        self.root.title('HST pipeline: choose your paths')
+        self.result = None
+        mem = _remembered()
+        self.v_settings = tk.StringVar(value=str(settings or mem.get('settings') or ''))
+        self.v_cat = tk.StringVar(value=str(catalogue or mem.get('parent_catalogue') or ''))
+        self.v = {k: tk.StringVar() for k, *_ in gb.PATH_FIELDS}
+        self.hints = {}
+        self.root.columnconfigure(1, weight=1)
+        r = 0
+        ttk.Label(self.root, text='Required', font=('TkDefaultFont', 11, 'bold')).grid(row=r, column=0, sticky='w', padx=8, pady=(8, 2))
+        r += 1
+        r = self._row(r, 'Settings file (pipeline_settings.yaml)', self.v_settings, self._browse_settings, new=True)
+        r = self._row(r, 'Parent catalogue CSV (coordinates, redshifts)', self.v_cat,
+                      lambda: self._pick_file(self.v_cat, 'Select the parent catalogue CSV'))
+        for key, label, kind, req, _d in gb.PATH_FIELDS:
+            if key == 'main_dir':
+                r = self._row(r, label, self.v[key], lambda k=key: self._pick_dir(k), key=key)
+        ttk.Label(self.root, text='Optional (blank = the default shown; {data_directory} = the data directory above)',
+                  font=('TkDefaultFont', 11, 'bold')).grid(row=r, column=0, columnspan=3, sticky='w', padx=8, pady=(10, 2))
+        r += 1
+        for key, label, kind, req, _d in gb.PATH_FIELDS:
+            if key != 'main_dir':
+                r = self._row(r, label, self.v[key], (lambda k=key: self._pick_dir(k)) if kind == 'dir'
+                              else (lambda k=key: self._pick_csv(k)), key=key)
+        bar = ttk.Frame(self.root)
+        bar.grid(row=r, column=0, columnspan=3, sticky='e', padx=8, pady=10)
+        ttk.Button(bar, text='Cancel', command=self.root.destroy).pack(side='right', padx=4)
+        ttk.Button(bar, text='Start', command=self.start).pack(side='right')
+        self.v_settings.trace_add('write', lambda *a: self._refresh_hints())
+        self.v['main_dir'].trace_add('write', lambda *a: self._refresh_hints())
+        self._load_from_settings()
+        self.root.minsize(760, 0)
+
+    def _row(self, r, label, var, browse, key=None, new=False):
+        ttk.Label(self.root, text=label).grid(row=r, column=0, sticky='w', padx=8, pady=2)
+        ttk.Entry(self.root, textvariable=var, width=70).grid(row=r, column=1, sticky='we', padx=4)
+        bf = ttk.Frame(self.root)
+        bf.grid(row=r, column=2, padx=4)
+        ttk.Button(bf, text='Browse...', command=browse).pack(side='left')
+        if new:
+            ttk.Button(bf, text='New...', command=self._new_settings).pack(side='left', padx=2)
+        if key and key != 'main_dir':
+            h = ttk.Label(self.root, foreground=GREY)
+            h.grid(row=r + 1, column=1, sticky='w', padx=6)
+            self.hints[key] = h
+            return r + 2
+        return r + 1
+
+    def _refresh_hints(self):
+        for key, label, kind, req, d in gb.PATH_FIELDS:
+            if key in self.hints:
+                self.hints[key].configure(text='default: {data_directory}' + (f'/{d}' if d else ''))
+
+    def _load_from_settings(self):
+        sp = self.v_settings.get().strip()
+        cur = gb.read_path_settings(sp) if sp and Path(sp).is_file() else {}
+        main = cur.get('main_dir', '')
+        for k, var in self.v.items():
+            var.set(cur.get(k, '') if k == 'main_dir' else gb.condense_path(cur.get(k, ''), main))
+        self._refresh_hints()
+
+    def _start_dir(self, text):
+        main = self.v['main_dir'].get().strip()
+        p = (gb.resolve_path(text.strip(), main) if main else Path(text).expanduser()) if text.strip() else None
+        while p is not None and not p.exists() and p != p.parent:
+            p = p.parent
+        return str(p if p is not None and p.exists() else Path.home())
+
+    def _browse_settings(self):
+        c = self._fd.askopenfilename(title='Select pipeline_settings.yaml', parent=self.root,
+                                     initialdir=self._start_dir(self.v_settings.get()),
+                                     filetypes=[('YAML', '*.yaml *.yml'), ('All files', '*')])
+        if c:
+            self.v_settings.set(c)
+            self._load_from_settings()
+
+    def _new_settings(self):
+        c = self._fd.asksaveasfilename(title='Create a new settings file', parent=self.root,
+                                       initialdir=self._start_dir(self.v_settings.get()),
+                                       initialfile='pipeline_settings.yaml', defaultextension='.yaml')
+        if c:
+            self.v_settings.set(c)
+            self._load_from_settings()
+
+    def _pick_file(self, var, title):
+        c = self._fd.askopenfilename(title=title, parent=self.root, initialdir=self._start_dir(var.get()),
+                                     filetypes=[('CSV', '*.csv'), ('All files', '*')])
+        if c:
+            var.set(c)
+
+    def _pick_csv(self, key):
+        c = self._fd.asksaveasfilename(title='Choose the CSV (existing or new)', parent=self.root,
+                                       initialdir=self._start_dir(self.v[key].get()), defaultextension='.csv')
+        if c:
+            self.v[key].set(gb.condense_path(c, self.v['main_dir'].get().strip()))
+
+    def _pick_dir(self, key):
+        c = self._fd.askdirectory(title='Choose a folder', parent=self.root,
+                                  initialdir=self._start_dir(self.v[key].get()), mustexist=False)
+        if c:
+            self.v[key].set(c if key == 'main_dir' else gb.condense_path(c, self.v['main_dir'].get().strip()))
+
+    def start(self):
+        sp, cat = self.v_settings.get().strip(), self.v_cat.get().strip()
+        vals = {k: var.get().strip() for k, var in self.v.items()}
+        main = vals['main_dir']
+        for k in vals:                                           # absolute paths inside the data directory -> {data_directory}/...
+            if k != 'main_dir':
+                vals[k] = gb.condense_path(vals[k], main)
+        err = None
+        if not sp:
+            err = 'Choose or create the settings file.'
+        elif not cat:
+            err = 'Choose the parent catalogue CSV.'
+        elif not vals['main_dir']:
+            err = 'Choose the data directory.'
+        elif not Path(vals['main_dir']).expanduser().is_dir():
+            err = f"The data directory does not exist:\n{vals['main_dir']}"
+        else:
+            err = config.check_parent_catalogue(cat)
+        if err is None:
+            for key, label, kind, req, _d in gb.PATH_FIELDS:
+                v = vals[key]
+                if key in ('hst_data_cache',) and v and not gb.resolve_path(v, main).is_dir():
+                    err = f'{label}: folder does not exist:\n{v}'
+                    break
+        if err:
+            messagebox.showerror('Check your paths', err, parent=self.root)
+            return
+        try:
+            msg = gb.write_path_settings(Path(sp).expanduser(), vals)
+        except Exception as exc:                                                       # noqa: BLE001
+            messagebox.showerror('Could not write the settings file', f'{type(exc).__name__}: {exc}', parent=self.root)
+            return
+        if msg.startswith('created'):
+            messagebox.showinfo('New settings file', msg, parent=self.root)
+        self.result = (Path(sp).expanduser(), Path(cat).expanduser())
+        self.root.destroy()
+
+    def run(self):
+        self.root.mainloop()
+        return self.result
 
 
 def launch():
     ap = argparse.ArgumentParser(description='Graphical front end for the HST pipeline')
-    ap.add_argument('--settings', default=None, help='path to pipeline_settings.yaml (default: the current '
-                                                      'directory, $AGEL_HST_SETTINGS, or the one used last time)')
+    ap.add_argument('--settings', default=None, help='path to pipeline_settings.yaml')
     ap.add_argument('--parent-catalogue', default=None, metavar='CSV',
-                    help='parent catalogue CSV (target coordinates and redshifts); asked for with a file dialog '
-                         'when omitted')
-    ap.parse_args()
-    find_settings_or_ask()
-    if config.PARENT_CATALOGUE_CSV is None:
-        _restart_with(config.SETTINGS_PATH, ask_parent_catalogue())
+                    help='parent catalogue CSV (target coordinates and redshifts). When BOTH --settings and '
+                         '--parent-catalogue are given the start-up window is skipped; otherwise it opens, '
+                         'pre-filled, so you choose every path')
+    args = ap.parse_args()
+    if not (args.settings and args.parent_catalogue):
+        chosen = StartupDialog(args.settings or config.SETTINGS_PATH, args.parent_catalogue
+                               or config.PARENT_CATALOGUE_CSV).run()
+        if chosen is None:
+            raise SystemExit('Cancelled: no paths chosen.')
+        _restart_with(*chosen)
     config.require_settings()
     remember_settings(config.SETTINGS_PATH, config.PARENT_CATALOGUE_CSV)
     App().mainloop()

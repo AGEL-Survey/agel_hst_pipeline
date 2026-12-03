@@ -19,7 +19,7 @@ steps and only supply a second source redshift for stamp labels.
 ## Parent catalogue
 
 The AGEL parent catalogue CSV, chosen on every run with `--parent-catalogue /path/to/Parent_Catalogue.csv` (required by
-`batch_runner.py`, `hst_reduction.py` and `hst_products.py`; the GUI asks for it with a file dialog at launch). It is no
+`batch_runner.py`, `hst_reduction.py` and `hst_products.py`; the GUI's start-up window asks for it). It is no
 longer a `pipeline_settings.yaml` entry (`paths.parent_catalogue_csv` is ignored with a warning). The file must contain
 the columns `objname`, `RAJ2000` and `DECJ2000`; redshift columns are optional. It supplies the lens position used to centre cutouts and
 stamps, and the redshifts printed on stamps (DR2 columns first, then the Spectral Observations Tally values). The

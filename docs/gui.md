@@ -6,12 +6,9 @@ python /path/to/hst_pipeline/hst_gui.py
 python /path/to/hst_pipeline/hst_gui.py --settings /path/to/pipeline_settings.yaml --parent-catalogue /path/to/Parent_Catalogue.csv
 ```
 
-Needs Tkinter (bundled with python.org and conda Python; `sudo apt install python3-tk` on Debian / Ubuntu). If no settings
-file is found it reuses the one from your last session (remembered in `~/.hst_pipeline_gui.json`) or opens a file dialog.
+Needs Tkinter (bundled with python.org and conda Python; `sudo apt install python3-tk` on Debian / Ubuntu).
 
-On every launch without `--parent-catalogue` the GUI then asks you to **select the parent catalogue CSV** (target
-coordinates and redshifts), offering the file used last time as the default. The choice is passed to every command the
-GUI runs and is listed under Settings.
+On launch the GUI opens a **start-up window** where you choose every location the pipeline needs: the settings file (Browse, or New to create one from the shipped example), the parent catalogue CSV, the data directory (per-target folders and `{pid}_targets.csv`), and optionally the cutout, postage-stamp, PSF-model and raw-data-cache folders plus the stamp-config and tracker CSVs (a blank optional field uses the default shown, e.g. `{data_directory}/postage_stamps`; paths inside the data directory are shown and saved as `{data_directory}/...`, so the settings file stays valid if the data move). Nothing is assumed about where your data live. On **Start** the choices are written into the `paths:` block of the settings file (comments kept; the previous file is copied to `pipeline_settings.yaml.bak_<time>`; keys you did not change are left untouched) and the GUI restarts with `--settings` and `--parent-catalogue`, so the command line and every command the GUI runs see the same paths. The window is pre-filled from the settings file and from your last session (`~/.hst_pipeline_gui.json`). Passing **both** `--settings` and `--parent-catalogue` skips the window.
 
 The GUI is a thin layer over the files and command-line tools, so the GUI and the command line always agree. Nothing in
 it is required to run the pipeline.

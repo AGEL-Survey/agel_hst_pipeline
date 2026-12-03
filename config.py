@@ -105,37 +105,57 @@ def require_settings():
     require_parent_catalogue()
 
 
+def check_parent_catalogue(path):
+    """Problem with a candidate parent catalogue (missing file, missing columns) as a message, else None."""
+    path = Path(path).expanduser()
+    if not path.is_file():
+        return f"Parent catalogue not found: {path}"
+    import csv
+    try:
+        with open(path, newline='', encoding='utf-8-sig') as fh:
+            header = next(csv.reader(fh), [])
+    except (OSError, UnicodeDecodeError) as exc:
+        return f"Parent catalogue {path} cannot be read: {exc}"
+    missing = [c for c in PARENT_CATALOGUE_REQUIRED_COLUMNS if c not in header]
+    return f"Parent catalogue {path} lacks required column(s): {missing}" if missing else None
+
+
 def require_parent_catalogue():
     """Stop unless --parent-catalogue names an existing CSV that has the columns the pipeline reads."""
     if PARENT_CATALOGUE_CSV is None:
         raise SystemExit(
             "No parent catalogue given. Pass --parent-catalogue /path/to/Parent_Catalogue.csv (the CSV with each\n"
             "  target's `objname`, RAJ2000, DECJ2000 and redshift columns).")
-    if not PARENT_CATALOGUE_CSV.is_file():
-        raise SystemExit(f"Parent catalogue not found: {PARENT_CATALOGUE_CSV}")
-    import csv
-    with open(PARENT_CATALOGUE_CSV, newline='', encoding='utf-8-sig') as fh:
-        header = next(csv.reader(fh), [])
-    missing = [c for c in PARENT_CATALOGUE_REQUIRED_COLUMNS if c not in header]
-    if missing:
-        raise SystemExit(f"Parent catalogue {PARENT_CATALOGUE_CSV} lacks required column(s): {missing}")
+    problem = check_parent_catalogue(PARENT_CATALOGUE_CSV)
+    if problem:
+        raise SystemExit(problem)
 
 
-def _path(key, default):
+DATA_DIRECTORY_TOKEN = '{data_directory}'
+
+
+def _path(key, default, base=None):
+    """A `paths:` entry. With `base` (the data directory) the entry may start with `{data_directory}` or be a
+    relative path; both are resolved against it, so a settings file stays valid when the data move."""
     v = (SETTINGS.get('paths') or {}).get(key)
-    return Path(v).expanduser() if v else default
+    if not v:
+        return default
+    if base is None:
+        return Path(v).expanduser()
+    p = Path(str(v).replace(DATA_DIRECTORY_TOKEN, str(base))).expanduser()
+    return p if p.is_absolute() else Path(base) / p
 
 
 # ── Directories (from the settings file; defaults derive from where the file lives) ────
 # MAIN_DIR: root data directory with the per-target folders. Default: the folder that holds
 # pipeline_settings.yaml, i.e. the working data directory itself.
 MAIN_DIR = _path('main_dir', SETTINGS_PATH.parent if SETTINGS_PATH else _UNCONFIGURED)
-DATA_DIR = _path('data_dir', MAIN_DIR)                                   # cutout HDF5/FITS output
-LENS_PROC_DIR = _path('lens_proc_dir', MAIN_DIR / 'lens_processing')     # psf_model_<band>.h5
-POSTAGE_STAMP_DIR = _path('postage_stamp_dir', MAIN_DIR / 'postage_stamps')
+DATA_DIR = _path('data_dir', MAIN_DIR, MAIN_DIR)                                   # cutout HDF5/FITS output
+LENS_PROC_DIR = _path('lens_proc_dir', MAIN_DIR / 'lens_processing', MAIN_DIR)     # psf_model_<band>.h5
+POSTAGE_STAMP_DIR = _path('postage_stamp_dir', MAIN_DIR / 'postage_stamps', MAIN_DIR)
 # Local raw-data cache batch_runner.py checks before falling back to MAST (same layout as
 # MAIN_DIR: {objname}/HST/{filter}/{pid}_{filter}/*.fl[tc].fits)
-HST_DATA_CACHE = _path('hst_data_cache', MAIN_DIR / 'HST_data')
+HST_DATA_CACHE = _path('hst_data_cache', MAIN_DIR / 'HST_data', MAIN_DIR)
 
 # ── Output pixel scales (arcsec/pixel) ────────────────────────────────────────
 # THE place to set the drizzled output pixel scale. Nothing else in the code hardcodes one:
@@ -322,8 +342,8 @@ PROPOSAL_CSVS = {pid: MAIN_DIR / f'{pid}_targets.csv' for pid in known_proposals
 # ── Shared state files: postage-stamp config CSV and batch tracker ────────────
 # Data about the dataset, so they live in the working data directory (MAIN_DIR) by default; both
 # are created on first use if missing. Override under `paths:` in the settings file.
-POSTAGE_STAMP_CONFIG_CSV = _path('postage_stamp_config_csv', MAIN_DIR / 'postage_stamp_config.csv')
-BATCH_TRACKER_CSV = _path('batch_tracker_csv', MAIN_DIR / 'batch_processing_tracker.csv')
+POSTAGE_STAMP_CONFIG_CSV = _path('postage_stamp_config_csv', MAIN_DIR / 'postage_stamp_config.csv', MAIN_DIR)
+BATCH_TRACKER_CSV = _path('batch_tracker_csv', MAIN_DIR / 'batch_processing_tracker.csv', MAIN_DIR)
 
 # Colour limits written into a NEW postage_stamp_config.csv row (batch_runner), and used for a
 # target that has no row at all. Stamps are always drawn from the limits IN the CSV row; a

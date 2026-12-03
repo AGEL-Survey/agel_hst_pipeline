@@ -24,6 +24,7 @@ Found from `--settings PATH` on any script, else `$AGEL_HST_SETTINGS`, else `./p
 | Key | Meaning |
 |---|---|
 | `settings_version` | file format number (1) |
+| (all `paths.*` except `main_dir`) | may start with `{data_directory}` or be relative: both mean "inside `main_dir`" |
 | `paths.main_dir` | root folder of the per-target directories. Default: the folder the settings file is in |
 | `paths.data_dir` | cutout HDF5/FITS output (default `main_dir`) |
 | `paths.lens_proc_dir` | `psf_model_<band>.h5` files (default `main_dir/lens_processing`) |

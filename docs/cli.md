@@ -66,7 +66,7 @@ python hst_products.py --parent-catalogue Parent_Catalogue.csv --target AGEL9999
 
 ## `hst_gui.py`
 
-`python hst_gui.py [--settings FILE] [--parent-catalogue CSV]`. Without `--parent-catalogue` it asks for the file with a file dialog. See {doc}`gui`.
+`python hst_gui.py [--settings FILE] [--parent-catalogue CSV]`. Unless both flags are given it opens a start-up window where you choose the settings file, parent catalogue and all data paths. See {doc}`gui`.
 
 ## Utilities
 
