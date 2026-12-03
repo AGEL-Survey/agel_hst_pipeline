@@ -97,7 +97,7 @@ Stamp and cutout centre, in priority order: pinned (`source: user`) > parent cat
 * `lacosmic`: `sigclip` 4.0, `objlim` 3.0, `psffwhm` 1.9 (px; the F200LP PSF width, not astroscrappy's 2.5).
 * `source_protection`: `match_radius_arcsec` 0.15 (repeat-detection cross-match), `protect_radius_px` 4 (disc un-flagged around confirmed sources), `detect_fwhm_px` 3.0, `detect_nsigma` 8.0.
 * `pairwise` (flags what one exposure has and the other lacks): `threshold_k` 5.0 (sigma multiplier), `dilation_px` 1, `robust_sigma` true (MAD-based sigma instead of plain standard deviation), `protect_min_nsigma` 5.0 (a pixel this many sigma above sky in BOTH frames is real signal and never flagged; null = no protection), `band_defaults` true.
-* **`pairwise.band_defaults`**: when true, the filter's entry in `config.PAIRWISE_CR_BAND_DEFAULTS` is applied on top of the values above. Currently `F606W: threshold_k 4.0, robust_sigma false, protect_min_nsigma none`. Set `band_defaults: false` to use exactly the pairwise values written in the file . A value in the yaml equal to the generic default does NOT beat a band default unless `band_defaults` is false.
+* **`pairwise.band_defaults`**: when true, the filter's entry in `config.PAIRWISE_CR_BAND_DEFAULTS` would be applied on top of the values above. That table is empty (since 2026-12-03 F606W no longer has its own September values), so every filter uses the generic values and this key changes nothing unless an entry is added to the table.
 
 **`uv_n1_cosmic_rays`** (exactly one UV exposure; no second frame to compare): `enabled` true, `sigclip` 4.0, `objlim` 5.0, `fsmode` median, `sigfrac` 0.3, `passes` 2, `grow` 1, `track_nsigma` 5.0 / `track_min_area` 4 / `track_min_elong` 3.0 (keeps long thin tracks), `protect_with_reference` true with `ref_nsigma` 2.5 and `ref_grow_px` 2 (sources vouched for by another filter's mosaic of the same target).
 
@@ -123,7 +123,7 @@ One row per target. Columns: `objname`, `thumb_size_arcsec` (stamp width), `skip
 ## 5. Code defaults you can change but that are not in a yaml
 
 Edit `config.py`:
-* `PAIRWISE_CR_BAND_DEFAULTS` and `UV_BAND_DEFAULTS`: per-filter overrides (the latter is empty).
+* `PAIRWISE_CR_BAND_DEFAULTS` and `UV_BAND_DEFAULTS`: per-filter overrides; both are empty, so every filter uses the same defaults.
 * `IR_FILTERS`, `RGB_CHANNEL_FILTERS`, `SRC_Z_COLUMNS` / `DEF_Z_COLUMNS` (which catalogue columns give redshifts).
 * `DEFAULT_STAMP_CLIMS`: limits written into a new stamp-config row.
 * `HST_DATA_CACHE`, `DELETE_EXCLUDED_RAW`, `OFFSET_NUM_DUP`.
@@ -138,5 +138,5 @@ The stamp drawing constants (label size, scalebar colour and length) live in `hs
 
 ## 7. The GUI (`hst_gui.py`)
 
-Batch tab (tracker, run next N, re-run, remake stamps); Target tab (coordinates and pinning, exposures, products, compliance, latest stamp, and the per-target reduction parameters: grow, driz_cr scale, N=2 switch, pairwise k / robust / protection / band-defaults, bright-core protection (on/off and thresholds), final pixfrac, cutout size, saved to the yaml); Stamp tuner (colour or greyscale limits, size and skip, saved to the stamp CSV); Settings (read-only, including the code defaults above). Every file it edits is backed up first in `MAIN_DIR/.gui_backups/`.
+Batch tab (tracker, run next N, re-run, remake stamps); Target tab (coordinates and pinning, exposures, products, compliance, latest stamp, and the per-target reduction parameters: grow, driz_cr scale, N=2 switch, pairwise k / robust / protection, bright-core protection (on/off and thresholds), final pixfrac, cutout size, saved to the yaml); Stamp tuner (colour or greyscale limits, size and skip, saved to the stamp CSV); Settings (read-only, including the code defaults above). Every file it edits is backed up first in `MAIN_DIR/.gui_backups/`.
 The GUI edits only the parameters it lists. Everything else in section 3 is edited in the yaml.

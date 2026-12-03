@@ -567,17 +567,16 @@ PAIRWISE_CR_DEFAULTS = {
     'dilation_px':         1,
     'robust_sigma':        True,
     'protect_min_nsigma':  5.0,
-    # True: this filter's entry in PAIRWISE_CR_BAND_DEFAULTS (below) applies on top of these values.
-    # Set False in a target's yaml to use the generic values written there instead (e.g. a target whose bright arcs are clipped by the band default).
+    # True: this filter's entry in PAIRWISE_CR_BAND_DEFAULTS (below) applies on top of these values. That table is
+    # empty, so every filter uses the values above. Set False in a target's yaml to ignore any per-filter entry.
     'band_defaults':       True,
 }
 
-# Per-filter overrides of PAIRWISE_CR_DEFAULTS (target_config.n2_cr_params). F606W uses
-# k=4, plain std-dev sigma and no both-bright protection: the k=5 robust-sigma + protection variant used on F200LP
-# over-masked F606W (zero-weight area 2.19% vs 0.94-0.97%, white spots near bright arcs). F200LP keeps the defaults above.
-PAIRWISE_CR_BAND_DEFAULTS = {
-    'F606W': {'threshold_k': 4.0, 'robust_sigma': False, 'protect_min_nsigma': None},
-}
+# Per-filter overrides of PAIRWISE_CR_DEFAULTS (target_config.n2_cr_params). EMPTY on purpose: every filter,
+# F606W included, uses PAIRWISE_CR_DEFAULTS above. (Until 2026-12-03 F606W was forced to k=4, plain sigma, no
+# protection; those targets were re-run with the generic values.) Add {'FILTER': {...}} here only for a deliberate,
+# documented per-filter rule.
+PAIRWISE_CR_BAND_DEFAULTS = {}
 
 
 def pixel_scale(band):

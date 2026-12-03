@@ -78,9 +78,8 @@ optical (`faint_core_by_filter`). Saturated and bad pixels keep their own flags.
 - **N = 2** (`_uv_drizzle_n2`, when `n2_lacosmic` is true): (1) L.A.Cosmic per exposure; (2) protection of sources detected
   in both exposures; (3) `driz_cr` with `combine_type='minmed'` and the configured `driz_cr_scale` / `driz_cr_grow`;
   (4) pairwise output-frame rejection: flag what one exposure has and the other lacks, at `threshold_k` sigma, mapped back
-  to detector coordinates, with an optional both-bright protection. Per-filter pairwise values come from
-  `PAIRWISE_CR_BAND_DEFAULTS` (F606W: k 4.0, plain sigma, no protection; other filters: k 5.0, robust MAD sigma, protect above
-  5 sigma in both).
+  to detector coordinates, with an optional both-bright protection. Every filter uses the same pairwise values
+  (k 5.0, robust MAD sigma, protect above 5 sigma in both); `PAIRWISE_CR_BAND_DEFAULTS` could override them per filter but is empty.
 - **N ≥ 3:** standard `driz_cr`, TweakReg and final drizzle.
 
 ## Mosaic finalisation

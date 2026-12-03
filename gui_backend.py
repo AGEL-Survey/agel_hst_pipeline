@@ -621,7 +621,6 @@ REDUCTION_PARAMS = [
     (('processing', 'uv_n2_cosmic_rays', 'pairwise', 'threshold_k'), 'pairwise k', float),
     (('processing', 'uv_n2_cosmic_rays', 'pairwise', 'robust_sigma'), 'pairwise robust sigma (MAD)', bool),
     (('processing', 'uv_n2_cosmic_rays', 'pairwise', 'protect_min_nsigma'), 'pairwise protect nsigma (blank = off)', 'optfloat'),
-    (('processing', 'uv_n2_cosmic_rays', 'pairwise', 'band_defaults'), 'use the per-filter pairwise defaults (F606W: Sept.)', bool),
     (('processing', 'uv_core_protection', 'enabled'), 'bright-core protection ON (clear archive CR flags on bright cores)', bool),
     (('processing', 'uv_core_protection', 'min_area_px'), '  core: min flagged area (px)', int),
     (('processing', 'uv_core_protection', 'max_elongation'), '  core: max elongation (round = 1)', float),

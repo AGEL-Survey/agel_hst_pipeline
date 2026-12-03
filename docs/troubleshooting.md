@@ -18,8 +18,6 @@ in `hst_reduction.py`. Also check that `catalogue_objname` matches the MAST targ
 - **Excluded raw frames are deleted by default** after a successful combination (`delete_excluded_raw`; see {doc}`reduction`).
 - **A filter with every exposure excluded loses its reduced products** (raw kept), and a target with no filter left becomes `bad_data`; include an exposure again and re-run with `--rerun` (restore the raw file first if `delete_excluded_raw` removed it).
 - **Pinned coordinates must say `source: user`**, otherwise the `target` block is rewritten from the catalogues on every run.
-- **A per-target pairwise value equal to the generic default does not beat a per-filter default** unless
-  `pairwise.band_defaults: false`.
 - **The parent catalogue is required**: the command-line scripts stop with "No parent catalogue given" unless `--parent-catalogue CSV` is passed (the CSV needs `objname`, `RAJ2000`, `DECJ2000`). The GUI asks for it at launch.
 - **The settings file is required** for the command-line scripts. Without one, `import config` still works (placeholder paths)
   so tests can run.
@@ -37,7 +35,7 @@ Read `notes` in the tracker (the full exception) and the target `README.md` warn
 | Every exposure of a filter excluded | Inspect the frames; if one is wrongly rejected add it to `accepted_exposures` with a reason |
 | Filters visibly misaligned | Read the cross-filter section of the README; consider the coarse offset warning; verify with `acceptance_test.py` |
 | Holes or black patches in a mosaic | Core protection settings (`uv_core_protection`, `faint_core_by_filter`) |
-| White spots beside bright arcs in a two-exposure UV filter | Pairwise rejection too aggressive: `band_defaults`, `threshold_k`, `protect_min_nsigma`; or lower `driz_cr_grow` |
+| White spots beside bright arcs in a two-exposure UV filter | Pairwise rejection too aggressive: `threshold_k`, `protect_min_nsigma`; or lower `driz_cr_grow` |
 | Black holes at arc peaks | `driz_cr_grow` too high (zero-weights real peaks); lower it for that target |
 | Genuinely bad data (lost exposure, wrong pointing) | Set the tracker row to `bad_data` with the reason in `notes` |
 

@@ -20,5 +20,5 @@ a fix may still carry its effect (noted where known).
 | 10 | A filter with only an *a priori* WCS could sit arcseconds from the IR mosaic, outside the matched-source search | `measure_coarse_offset()` whole-field correlation (±4 arcsec), tried only when the matched-source result is weak and kept only if verification succeeds; recorded as a README warning |
 | 11 | The archive sets the cosmic-ray bit on the cores of bright (and faint) smooth sources, leaving holes in single-exposure mosaics | `unflag_source_cores()` (bright round regions; plus the faint-core rule, IR only) and, for a lone IR exposure, `fill_flagged_pixels()`; see {doc}`reduction` |
 
-The pairwise parameters were later split per filter (`PAIRWISE_CR_BAND_DEFAULTS`) because k = 5 with robust sigma and
-protection over-masked F606W and left white spots beside bright arcs.
+The pairwise parameters were for a time split per filter (`PAIRWISE_CR_BAND_DEFAULTS`, F606W k 4 plain sigma) because k = 5
+with robust sigma and protection looked over-aggressive on F606W; that table is now empty and every filter uses the generic values.

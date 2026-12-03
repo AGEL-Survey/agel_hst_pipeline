@@ -396,8 +396,7 @@ class App(tk.Tk):
         self._btn(rb, 'Save parameters', self.save_reduction)
         self._btn(rb, 'Save + re-reduce', lambda: self.save_reduction(rerun=True))
         ttk.Label(rp, foreground=GREY, wraplength=580, justify='left',
-                  text='Code defaults: grow 3, k 5 robust + protection 5; F606W follows the September pairwise '
-                       '(k 4, plain sigma, no protection) while "use the per-filter defaults" is on. Changes apply '
+                  text='Code defaults (every filter): grow 3, pairwise k 5 robust + protection 5. Changes apply '
                        'on the next reduction of the target; stamp limits are edited in the Stamp tuner tab.'
                   ).grid(row=len(gb.REDUCTION_PARAMS) + 1, column=0, columnspan=2, sticky='w', padx=4)
 
