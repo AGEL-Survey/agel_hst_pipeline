@@ -229,6 +229,7 @@ def seed_tracker(proposal_id):
 
 def main():
     parser = argparse.ArgumentParser(description='Process next N pending targets for one proposal')
+    parser.add_argument('--version', action='version', version=f'agel_hst_pipeline {config.__version__}')
     parser.add_argument('--proposal', required=True, choices=list(PROPOSAL_META) or None)
     parser.add_argument('--batch-size', type=int, default=10)
     parser.add_argument('--settings', default=None, help='path to pipeline_settings.yaml (see config.py for the '

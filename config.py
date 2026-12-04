@@ -23,6 +23,9 @@ Other modules keep doing `from config import MAIN_DIR, ALL_PROPOSALS, ...`: this
 the same names as before, filled from the settings file.
 """
 
+__version__ = '0.1.0'
+
+
 import copy
 import os
 import sys
