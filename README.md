@@ -11,7 +11,7 @@
 >     {AGEL}_{filter}_{camera}_{PIDs}_{cutout}_L3.{h5,fits}, ..._img_scaled_L3, ..._green_img_scaled_L3
 > {AGEL_name}/HST/{filter}/{pid}_{filter}/*_fl[tc].fits                   raw exposures of ONE proposal (archive names kept)
 > {AGEL_name}/HST/{AGEL}_{filters}_rgb_cube_L3.fits, ..._RGB_image_L3.png   colour-image intermediates (the `..._rgb_cube_L3_2d.fits` that aplpy also writes is deleted after the stamp is drawn)
-> {AGEL_name}/pipeline_config.yaml  (inputs)   and   {AGEL_name}/README.md  (outputs)
+> {AGEL_name}/HST/pipeline_config.yaml  (inputs)   and   {AGEL_name}/HST/README.md  (outputs)
 > ```
 >
 > * **Every proposal ID that contributed is in the file name** (`16773-18479`), plus the camera and a data-level flag: `L1` one visit of one proposal, `L2` mosaic over several visits/proposals, `L3` derived products (reprojected/green images, cutouts, figures).
@@ -226,7 +226,7 @@ Nothing checks that step 2 (drizzle) finished before step 3 (reproject) runs, th
 
 ## Per-target config file
 
-Inputs and outputs are kept apart. For every target the pipeline creates (first run) or reads (every later run) `MAIN_DIR/{objname}/pipeline_config.yaml`, next to the per-target `README.md`. The config holds everything that goes **in**; the README (below) holds what comes **out**.
+Inputs and outputs are kept apart. For every target the pipeline creates (first run) or reads (every later run) `MAIN_DIR/{objname}/HST/pipeline_config.yaml`, next to the per-target `README.md`. The config holds everything that goes **in**; the README (below) holds what comes **out**.
 
 | Block | Contents | Who wins |
 |---|---|---|
@@ -241,7 +241,7 @@ The `--preview` contact sheet and step 1 both use each target's own `products.cu
 
 ## Per-target README
 
-At the start of every target run (`batch_runner.py`, `hst_reduction.py`, `hst_products.py`) the pipeline creates or reads `MAIN_DIR/{objname}/README.md` (in the target directory, *not* inside `HST/`):
+At the start of every target run (`batch_runner.py`, `hst_reduction.py`, `hst_products.py`) the pipeline creates or reads `MAIN_DIR/{objname}/HST/README.md` (files left in the target directory by earlier versions are moved there):
 
 - **Already exists:** it is read and a summary of the previous runs (status, warnings, proposal/filters, astrometric correction) is printed.
 - **Doesn't exist:** it is created, and a `[README] ... created ... (confirmed on disk)` line is printed.
@@ -257,7 +257,7 @@ A README that cannot be written (read-only drive) prints one message and never s
 Everything specific to you, your machine or your dataset lives in `pipeline_settings.yaml` in your working data directory — never in the pipeline package, so updating the code cannot overwrite it and it travels with your data. Three layers, later wins:
 
 ```
-package defaults (config.py)  <  pipeline_settings.yaml (run-level)  <  {target}/pipeline_config.yaml (per target)
+package defaults (config.py)  <  pipeline_settings.yaml (run-level)  <  {target}/HST/pipeline_config.yaml (per target)
 ```
 
 `pipeline_settings.example.yaml` documents every key. Summary:
@@ -332,8 +332,9 @@ The scripts expect (and create) this layout (`layout.py` defines it):
 ```
 MAIN_DIR/
 └── {AGEL_name}/                          e.g. AGEL020613-011417A
-    ├── README.md                         per-target processing log (target_log.py)
     └── HST/
+        ├── README.md                     per-target processing log (target_log.py)
+        ├── pipeline_config.yaml          per-target input settings (target_config.py)
         ├── {filter}/                     COMBINED products of that filter (all proposals together)
         │   ├── {AGEL}_{filter}_{camera}_16773-18479_drc_sci_L2.fits     drizzled science mosaic
         │   ├── ..._drc_wht_L2.fits / ..._drc_ctx_L2.fits                weight / context

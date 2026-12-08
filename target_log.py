@@ -1,8 +1,8 @@
 """
 target_log.py — per-target processing README.
 
-Each target gets a single README.md directly inside its own directory
-(MAIN_DIR/{objname}/README.md -- NOT inside MAIN_DIR/{objname}/HST/) that
+Each target gets a single README.md inside its HST directory
+(MAIN_DIR/{objname}/HST/README.md) that
 records what was done to it: user inputs, files used per filter, software
 parameters, headline results (TweakReg sources/matches, astrometric
 correction, CR-rejection counts) and any non-fatal problems.
@@ -40,6 +40,8 @@ import re
 import sys
 from importlib import metadata as _md
 from pathlib import Path
+
+import layout
 
 _RUN_RE = re.compile(r'^## Run (\d+) — (.+)$', re.M)
 _HEADER = '# Processing README — {target}\n\n' \
@@ -265,7 +267,7 @@ def _record_config(target, cfg):
 
 
 def begin(target, main_dir, entry_point='unknown', **user_inputs):
-    """Create or read MAIN_DIR/{target}/README.md and start a new run section.
+    """Create or read MAIN_DIR/{target}/HST/README.md and start a new run section.
 
     Run-specific `user_inputs` (proposal_id=..., filters=..., steps=...) are recorded under
     "User inputs". Everything that is a pipeline INPUT (camera, pixel scales, catalogue
@@ -283,7 +285,7 @@ def begin(target, main_dir, entry_point='unknown', **user_inputs):
     try:
         target_dir = Path(main_dir) / target
         target_dir.mkdir(parents=True, exist_ok=True)
-        path = target_dir / 'README.md'
+        path = layout.info_path(target_dir, 'README.md', migrate=True)
         if path.exists():
             previous = path.read_text()
             summary, bullets = _summarise_existing(previous)

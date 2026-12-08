@@ -9,7 +9,7 @@ overrides, and any default you want to change -- lives in the user's own setting
 
     layers (later wins):  package defaults (this file)
                           < pipeline_settings.yaml   (your data directory; run-level)
-                          < {target}/pipeline_config.yaml   (per target; target_config.py)
+                          < {target}/HST/pipeline_config.yaml   (per target; target_config.py)
 
 The settings file is found, in order, from
     1. --settings /path/to/pipeline_settings.yaml   (on any pipeline script's command line)

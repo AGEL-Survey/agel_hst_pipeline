@@ -5,9 +5,9 @@
 ```
 MAIN_DIR/
 └── {AGEL_name}/                                   e.g. AGEL020613-011417A
-    ├── pipeline_config.yaml                       INPUTS for this target (see below)
-    ├── README.md                                  OUTPUTS: processing log (target_log.py)
     └── HST/
+        ├── pipeline_config.yaml                   INPUTS for this target (see below)
+        ├── README.md                              OUTPUTS: processing log (target_log.py)
         ├── {filter}/                              combined products of that filter (all proposals together)
         │   ├── {AGEL}_{filter}_{camera}_{PIDs}_{drz|drc}_sci_L{n}.fits     science mosaic
         │   ├── ..._wht_L{n}.fits / ..._ctx_L{n}.fits                       weight / context

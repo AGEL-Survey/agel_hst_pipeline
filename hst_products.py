@@ -348,6 +348,11 @@ def build_cutout_h5(
         exptime = float(exposure_time) if exposure_time is not None else float(header.get("EXPTIME", 1.0))
         kernel_psf = _load_psf_any(psf_path, normalize=psf_normalize, ensure_odd=psf_ensure_odd, center_peak=psf_center_peak)
         weight_map = _load_weight_any(weight_path)
+        if weight_map is not None:                       # same pixels as the image cutout
+            if weight_map.shape != img.shape:
+                raise ValueError(f"weight map {weight_map.shape} does not match the image {img.shape}: {weight_path}")
+            weight_map = Cutout2D(weight_map, (cx, cy), size=(int(size_pixels), int(size_pixels)),
+                                  mode="trim", copy=True).data
 
     out_path = Path(output_h5)
     if (not overwrite) and out_path.exists():

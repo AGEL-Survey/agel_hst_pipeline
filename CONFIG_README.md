@@ -10,7 +10,7 @@ Later wins:
 |---|---|---|---|
 | 1. Code defaults | `config.py` (in the pipeline package) | everything | changing a default for good, for every user |
 | 2. Run settings | `pipeline_settings.yaml` in the working data directory | whole dataset | paths, proposals, pixel scale, manual exposure lists, overriding any default for the dataset |
-| 3. Per-target config | `{target}/pipeline_config.yaml` | one target | a reduction parameter or a pinned position for one target |
+| 3. Per-target config | `{target}/HST/pipeline_config.yaml` | one target | a reduction parameter or a pinned position for one target |
 | 4. Stamp config | `postage_stamp_config.csv` in the working data directory | one target's stamp | stamp size, colour / greyscale limits, skip flag |
 
 Plus one state file you do not normally edit: `batch_processing_tracker.csv` (what has been run; see section 6).
@@ -49,7 +49,7 @@ Scalars: `shiftfile_qc_raise`, `offset_num_dup`, `delete_excluded_raw`, `data_qu
 
 NOT overridable from the settings file (edit `config.py`): `PAIRWISE_CR_BAND_DEFAULTS`, `UV_BAND_DEFAULTS`, the helper lists (`IR_FILTERS` is, via `ir_filters`), `SRC_Z_COLUMNS` / `DEF_Z_COLUMNS`.
 
-## 3. `{target}/pipeline_config.yaml` (per-target)
+## 3. `{target}/HST/pipeline_config.yaml` (per-target)
 
 Created on the first run from the catalogues plus the code defaults, then read on every later run. Edit a value to change it for that one target.
 

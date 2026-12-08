@@ -178,7 +178,7 @@ def load_target_cfg(objname: str) -> dict | None:
     import types
     import yaml
     import target_config
-    p = target_dir(objname) / 'pipeline_config.yaml'
+    p = layout.info_path(target_dir(objname), 'pipeline_config.yaml')
     if not p.exists():
         target_config._CFGS.pop(objname, None)
         return None
@@ -293,7 +293,7 @@ _COORD_RE = re.compile(r'(\n  coordinates:\n    ra_deg: )[^\n]*(\n    dec_deg: )
 def pin_coordinates(objname: str, ra: float, dec: float) -> str:
     """Pin the target's stamp/cutout centre in its pipeline_config.yaml (`source: user`).
     Text edit of the three lines only, so comments in the file survive; the old file is backed up."""
-    p = target_dir(objname) / 'pipeline_config.yaml'
+    p = layout.info_path(target_dir(objname), 'pipeline_config.yaml')
     if not p.exists():
         raise FileNotFoundError(f"{p} does not exist yet -- process the target once first")
     s = p.read_text()
@@ -378,7 +378,7 @@ def set_excluded_exposures(objname: str, excluded: dict) -> str:
     Excluded exposures are dropped from every combination on the next reduction of the target."""
     import json
     import yaml
-    p = target_dir(objname) / 'pipeline_config.yaml'
+    p = layout.info_path(target_dir(objname), 'pipeline_config.yaml')
     if not p.exists():
         raise FileNotFoundError(f'{p} does not exist yet -- process the target once first')
     lines = p.read_text().split('\n')
@@ -683,7 +683,7 @@ def save_reduction_params(objname: str, values: dict) -> str:
     """Write {yaml path tuple: python value} into the target's pipeline_config.yaml (backed up first).
     Only `processing` / `products` values are touched; the file stays valid YAML or nothing is written."""
     import yaml
-    p = target_dir(objname) / 'pipeline_config.yaml'
+    p = layout.info_path(target_dir(objname), 'pipeline_config.yaml')
     if not p.exists():
         raise FileNotFoundError(f'{p} does not exist yet -- process the target once first')
     text = p.read_text()

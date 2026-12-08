@@ -49,6 +49,7 @@ import numpy as np
 
 import config
 import gui_backend as gb
+import layout
 from gui_widgets import FigureFrame, GREY, LogPane
 
 STATUS_COLOURS = {'complete': '#1b6e2d', 'failed': '#b00020', 'bad_data': '#b00020', 'pending': '#5a5a5a',
@@ -444,7 +445,7 @@ class App(tk.Tk):
     def _open_target(self, rel):
         o = self.target_var.get().strip()
         if o:
-            p = gb.target_dir(o) / rel
+            p = layout.info_path(gb.target_dir(o), rel) if rel == 'README.md' else gb.target_dir(o) / rel
             if p.exists():
                 open_path(p)
             else:

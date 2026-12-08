@@ -48,6 +48,22 @@ _COMBINED_TAIL = re.compile(r'^(?P<cam>[A-Za-z0-9]+)_(?P<pids>(?:PID)?\d+(?:-\d+
 _LEGACY_TAIL = re.compile(r'^(?P<cam>[A-Za-z0-9]+)_(?P<sfx>drz|drc)_sci\.fits$')
 
 
+def info_path(target_dir, name, migrate=False):
+    """Path of a target's pipeline_config.yaml / README.md: {target}/HST/{name}.
+
+    A file still in the target directory itself (the earlier layout) is returned as it is,
+    or, with migrate=True (writers), moved into HST/ first."""
+    target_dir = Path(target_dir)
+    new, old = target_dir / 'HST' / name, target_dir / name
+    if migrate:
+        new.parent.mkdir(parents=True, exist_ok=True)
+        if old.is_file() and not new.exists():
+            old.replace(new)
+    elif old.is_file() and not new.exists():
+        return old
+    return new
+
+
 def pid_tag(pids):
     """'16773-18479' from any iterable of proposal IDs (numeric order, de-duplicated)."""
     return '-'.join(str(p) for p in sorted({int(p) for p in pids}))

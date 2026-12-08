@@ -292,7 +292,7 @@ def _t_target_config():
         t = 'AGEL000001+000001A'
         tc.reset(); tlog.reset()
         cfg = tc.ensure(t, d, proposal_id='16773')
-        path = Path(d) / t / tc.CONFIG_NAME
+        path = Path(d) / t / 'HST' / tc.CONFIG_NAME
         assert cfg is not None and path.exists() and cfg.created
         data = yaml.safe_load(path.read_text())
         assert data['processing']['ir_drizzle']['pixel_size'] == config.IR_DRIZZLE_DEFAULTS['pixel_size']
@@ -335,7 +335,7 @@ def _t_target_config():
         tc.reset(); tlog.reset()
         tlog.begin(t, d, entry_point='selftest', proposal_id='16773', filters=['F140W'], camera='WFC3',
                    output_pixel_scales_arcsec={'F140W': 0.08})
-        txt = (Path(d) / t / 'README.md').read_text()
+        txt = (Path(d) / t / 'HST' / 'README.md').read_text()
         assert 'Input config file' in txt and 'output pixel scales' not in txt.lower(), txt
         tc.reset(); tlog.reset()
 
@@ -873,14 +873,48 @@ def _t_step3_log():
             tc.reset(); tlog.reset()
             hst_products._run_step3 = lambda *a, **k: tlog.begin(t, d, entry_point='step 3')
             hst_products.run_step3()
-            assert '**Status:** complete' in (Path(d) / t / 'README.md').read_text()
+            assert '**Status:** complete' in (Path(d) / t / 'HST' / 'README.md').read_text()
             tc.reset(); tlog.reset()
             tlog.begin(t, d, entry_point='caller')
             hst_products.run_step3()
-            assert '**Status:** in_progress' in (Path(d) / t / 'README.md').read_text()
+            assert '**Status:** in_progress' in (Path(d) / t / 'HST' / 'README.md').read_text()
         finally:
             hst_products._run_step3 = saved
             tc.reset(); tlog.reset()
+
+
+@check('per-target files live in HST/: one left in the target directory is read in place, then moved by a writer')
+def _t_info_path():
+    import layout
+    with tempfile.TemporaryDirectory() as d:
+        t = Path(d) / 'AGEL000001+000001A'
+        t.mkdir()
+        (t / 'README.md').write_text('old log')
+        assert layout.info_path(t, 'README.md') == t / 'README.md'
+        moved = layout.info_path(t, 'README.md', migrate=True)
+        assert moved == t / 'HST' / 'README.md' and moved.read_text() == 'old log'
+        assert not (t / 'README.md').exists() and layout.info_path(t, 'README.md') == moved
+
+
+@check('cutout: the weight map is cropped to the same pixels as the image, in both the h5 and the FITS file')
+def _t_cutout_weight():
+    import h5py
+    from astropy.io import fits
+    import hst_products as hp
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        img = np.arange(200 * 300, dtype=float).reshape(200, 300)
+        hdr = fits.Header({'CTYPE1': 'RA---TAN', 'CTYPE2': 'DEC--TAN', 'CRVAL1': 10.0, 'CRVAL2': 1.0,
+                           'CRPIX1': 150.0, 'CRPIX2': 100.0, 'CD1_1': -2e-5, 'CD1_2': 0.0, 'CD2_1': 0.0,
+                           'CD2_2': 2e-5, 'EXPTIME': 100.0})
+        fits.writeto(d / 'sci.fits', img, hdr)
+        fits.writeto(d / 'wht.fits', img + 0.5, hdr)
+        hp.build_cutout_h5(str(d / 'sci.fits'), str(d / 'c.h5'), size_pixels=40, center_x=120, center_y=80,
+                           weight_path=str(d / 'wht.fits'), background_rms=1.0, save_fits_with_header=True)
+        with h5py.File(d / 'c.h5') as f:
+            assert f['weight_map'].shape == f['image_data'].shape == (40, 40)
+            assert np.allclose(f['weight_map'][()], f['image_data'][()] + 0.5)
+        assert fits.getdata(d / 'c.fits', 'WHT').shape == (40, 40)
 
 
 def main():

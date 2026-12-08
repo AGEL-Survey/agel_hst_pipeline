@@ -1,7 +1,7 @@
 """
 target_config.py — per-target INPUT configuration file.
 
-Every target gets MAIN_DIR/{objname}/pipeline_config.yaml holding everything that goes INTO
+Every target gets MAIN_DIR/{objname}/HST/pipeline_config.yaml holding everything that goes INTO
 the pipeline for that target: what came from the catalogues/CSVs (coordinates, redshifts,
 proposals, postage-stamp settings) and every user-tunable parameter that is otherwise set in
 config.py (drizzle/TweakReg, N=2 cosmic-ray, exposure screen, cutout size, ...). The
@@ -35,6 +35,7 @@ from pathlib import Path
 import yaml
 
 import config
+import layout
 
 CONFIG_NAME = 'pipeline_config.yaml'
 SCHEMA_VERSION = 1
@@ -297,7 +298,7 @@ def _warn_once(objname, msg):
 
 
 def ensure(objname, main_dir, proposal_id=None, **_ignored):
-    """Create or read MAIN_DIR/{objname}/pipeline_config.yaml and register it for the getters
+    """Create or read MAIN_DIR/{objname}/HST/pipeline_config.yaml and register it for the getters
     below. Idempotent within a process (later calls only add a new proposal). Returns the
     config object, or None if it could not be created/read (code defaults are then used)."""
     cur = _CFGS.get(objname)
@@ -312,7 +313,7 @@ def ensure(objname, main_dir, proposal_id=None, **_ignored):
     try:
         tdir = Path(main_dir) / objname
         tdir.mkdir(parents=True, exist_ok=True)
-        path = tdir / CONFIG_NAME
+        path = layout.info_path(tdir, CONFIG_NAME, migrate=True)
         tc = _TargetConfig(objname, path)
         new_defaults = code_defaults(objname)
         on_disk = None
