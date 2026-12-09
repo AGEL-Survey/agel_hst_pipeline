@@ -22,7 +22,7 @@ dependencies:
   - spherical-geometry  # polygon checks for TweakReg failures (hst_reduction.py)
   - photutils       # source detection (pipeline_qc.py: astrometric preflight, N=2 CR source protection)
   - pip:
-    # - git+https://github.com/<org>/AGEL_data_compliance.git   # OPTIONAL AGEL file-name checker (agel_compliance.py);
+    # - git+https://github.com/AGEL-Survey/AGEL_data_compliance.git   # OPTIONAL AGEL file-name checker (agel_compliance.py);
     #                    # enable once the repo is published, or: pip install -e /path/to/AGEL_data_compliance
     - lenstronomy   # gravitational-lens modelling (offset-fitter step)
     - aplpy         # FITS image display (postage-stamp step)

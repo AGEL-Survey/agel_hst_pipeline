@@ -70,8 +70,8 @@ A strict, numbered walkthrough from a fresh clone to a completed first target. E
 ### 2. Clone and create the environment
 
 ```bash
-git clone https://github.com/<your-username>/my-astro-tools.git
-cd my-astro-tools/hst-pipeline
+git clone https://github.com/AGEL-Survey/agel_hst_pipeline.git
+cd agel_hst_pipeline
 
 conda env create -f environment.yml
 conda activate hst-pipeline
@@ -92,7 +92,7 @@ If this prints `OK`, the environment is sound. If drizzlepac fails to import, it
 ### 3b. (Optional) install the AGEL compliance checker
 
 ```bash
-pip install -e /path/to/AGEL_data_compliance        # or pip install git+https://github.com/<org>/AGEL_data_compliance.git
+pip install -e /path/to/AGEL_data_compliance        # or pip install git+https://github.com/AGEL-Survey/AGEL_data_compliance.git
 ```
 
 Without it the pipeline still runs; the end-of-target file-name check is skipped with a note in the target README. See [agel-data-compliance package](#agel-data-compliance-package).

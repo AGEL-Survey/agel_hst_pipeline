@@ -23,7 +23,7 @@ lenstronomy
 aplpy
 # agel-data-compliance   # OPTIONAL: AGEL file-name checker used by agel_compliance.py (skipped with a note if absent).
 #                        # Not on PyPI yet -- install from GitHub once published:
-#                        #   pip install git+https://github.com/<org>/AGEL_data_compliance.git
+#                        #   pip install git+https://github.com/AGEL-Survey/AGEL_data_compliance.git
 #                        # or from a local checkout:  pip install -e /path/to/AGEL_data_compliance
 astroscrappy      # L.A.Cosmic cosmic-ray rejection -- hit on any UV filter with exactly 2 exposures
                   # (e.g. GO-16773's F200LP typically has 2), not just an edge case
