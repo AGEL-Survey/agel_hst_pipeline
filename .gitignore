@@ -91,3 +91,6 @@ gui_logs/
 
 # Sphinx build output
 docs/_build/
+
+# Dataverse README for the scripts dataset (doi:10.7910/DVN/DQ3YVP); kept out of the repository
+/README.txt
